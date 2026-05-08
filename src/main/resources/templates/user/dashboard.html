@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: html(~{::main})}">
+<body>
+<main>
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-5">
+        <div>
+            <h1 class="fw-bold mb-1" th:text="#{nav.dashboard}">Dashboard</h1>
+            <p class="text-muted" th:if="${user != null}" th:text="'Welcome back, ' + ${user.firstName} + '!'">Welcome back!</p>
+        </div>
+        <a th:href="@{/actions}" class="btn btn-primary rounded-pill px-4">
+            <i class="bi bi-search me-1"></i> Explore Causes
+        </a>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="bg-primary-subtle p-3 rounded-3">
+                        <i class="bi bi-heart-fill text-primary fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-bold">Total Donated</div>
+                        <div class="fs-3 fw-bold" th:text="${totalDonated + ' MAD'}">0 MAD</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="bg-success-subtle p-3 rounded-3">
+                        <i class="bi bi-flag-fill text-success fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-bold">Actions Supported</div>
+                        <div class="fs-3 fw-bold" th:text="${actionsSupported}">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="bg-warning-subtle p-3 rounded-3">
+                        <i class="bi bi-receipt text-warning fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-bold">Total Transactions</div>
+                        <div class="fs-3 fw-bold" th:text="${donationCount}">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recent Donations -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <h5 class="fw-bold mb-4"><i class="bi bi-clock-history text-primary me-2"></i>Recent Donations</h5>
+                <div th:if="${#lists.isEmpty(donations)}" class="text-center py-4">
+                    <i class="bi bi-inbox fs-1 text-muted d-block mb-2"></i>
+                    <p class="text-muted">You haven't made any donations yet.</p>
+                    <a th:href="@{/actions}" class="btn btn-outline-primary rounded-pill px-4">Browse Causes</a>
+                </div>
+                <div th:unless="${#lists.isEmpty(donations)}" class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Action</th>
+                                <th>Amount</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="d : ${donations}">
+                                <td>
+                                    <a th:if="${d.charityAction != null}" th:href="@{'/actions/' + ${d.charityAction.id}}" class="text-decoration-none fw-bold" th:text="${d.charityAction.title}">Action</a>
+                                    <a th:if="${d.organisation != null}" th:href="@{'/organisations/' + ${d.organisation.id}}" class="text-decoration-none fw-bold text-secondary" th:text="${d.organisation.name}">Organisation</a>
+                                </td>
+                                <td class="fw-bold text-success" th:text="${d.amount + ' MAD'}">0 MAD</td>
+                                <td class="text-muted small" th:text="${#temporals.format(d.createdAt, 'dd MMM yyyy')}">Date</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recommended Actions -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <h5 class="fw-bold mb-4"><i class="bi bi-stars text-warning me-2"></i>Recommended For You</h5>
+                <div th:if="${#lists.isEmpty(recommendedActions)}" class="text-center py-4 text-muted">
+                    No actions available right now.
+                </div>
+                <div th:unless="${#lists.isEmpty(recommendedActions)}">
+                    <div class="d-flex align-items-start gap-3 p-3 bg-light rounded-3 mb-2" th:each="action : ${recommendedActions}">
+                        <div class="bg-primary-subtle p-2 rounded-3 mt-1">
+                            <i class="bi bi-megaphone text-primary"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <a th:href="@{'/actions/' + ${action.id}}" class="fw-bold text-decoration-none d-block" th:text="${action.title}">Action</a>
+                            <div class="d-flex justify-content-between small mt-1">
+                                <span class="text-muted" th:text="${action.amountRaised + ' / ' + action.fundingGoal + ' MAD'}">0/0 MAD</span>
+                            </div>
+                            <div class="progress mt-1" style="height: 4px;">
+                                <div class="progress-bar bg-primary" role="progressbar"
+                                     th:style="'width: ' + ${T(java.lang.Math).min(100.0, (action.amountRaised.doubleValue() / action.fundingGoal.doubleValue()) * 100.0)} + '%'"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</main>
+</body>
+</html>

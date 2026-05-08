@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: html(~{::main})}">
+<body>
+<main>
+<div class="bg-primary pt-5 pb-4 mb-5" style="border-radius: 0 0 2rem 2rem; margin-top: -1.5rem;">
+    <div class="container py-4 text-center text-white">
+        <h1 class="display-4 fw-bold mb-3" style="letter-spacing: -1px;">Discover Campaigns</h1>
+        <p class="lead text-white-50 mx-auto" style="max-width: 600px;">Explore and support urgent missions around the globe. Every contribution brings us closer to a better world.</p>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <div class="row">
+        <!-- Sidebar Filters -->
+        <div class="col-lg-3 mb-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4 position-sticky" style="top: 100px;">
+                <h5 class="fw-bold mb-4 text-dark" th:text="#{actions.explore.title}">Filters</h5>
+                <form th:action="@{/actions}" method="get">
+                    <div class="mb-4">
+                        <label class="form-label text-muted small fw-bold text-uppercase" style="letter-spacing: 1px;" th:text="#{actions.search.placeholder}">Keyword</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="bi bi-search text-muted"></i></span>
+                            <input type="text" name="keyword" class="form-control bg-light border-0" placeholder="Search..." th:value="${keyword}">
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label text-muted small fw-bold text-uppercase mb-3" style="letter-spacing: 1px;" th:text="#{actions.filter.category}">Category</label>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="radio" name="category" id="cat-all" value="" th:checked="${selectedCategory == null}">
+                            <label class="form-check-label fw-semibold" for="cat-all" th:text="#{actions.filter.all}">All Categories</label>
+                        </div>
+                        <div th:each="cat : ${categories}" class="form-check mb-3">
+                            <input class="form-check-input" type="radio" name="category" th:id="${'cat-' + cat}" 
+                                   th:value="${cat}" th:checked="${cat == selectedCategory}">
+                            <label class="form-check-label fw-semibold" th:for="${'cat-' + cat}" th:text="${cat}">Category</label>
+                        </div>
+                    </div>
+
+                    <div class="d-grid mt-2">
+                        <button type="submit" class="btn btn-primary rounded-pill fw-bold" th:text="#{actions.filter.apply}">Apply Filters</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="col-lg-9">
+            <div th:if="${#lists.isEmpty(actions)}" class="text-center py-5 bg-white shadow-sm" style="border-radius: 1.5rem;">
+                <i class="bi bi-search display-1 text-muted opacity-25 mb-4 d-block"></i>
+                <h3 class="fw-bold text-dark mb-2">No actions found</h3>
+                <p class="text-muted mb-4 fs-5">We couldn't find any charity actions matching your criteria. Try adjusting your filters.</p>
+                <a th:href="@{/actions}" class="btn btn-outline-primary rounded-pill px-5 fw-bold">Clear All Filters</a>
+            </div>
+
+            <div class="row g-4 mb-5">
+                <div class="col-md-6 col-xl-4" th:each="action : ${actions}">
+                    <div class="card h-100 transition-up overflow-hidden border-0">
+                        <div class="position-relative">
+                            <a th:href="@{'/actions/' + ${action.id}}">
+                                <img th:if="${action.firstMedia != null && action.firstMedia.type.name() == 'IMAGE'}" 
+                                     th:src="@{'/uploads/' + ${action.firstMedia.url}}" 
+                                     class="card-img-top" style="height: 200px; object-fit: cover;">
+                                <video th:if="${action.firstMedia != null && action.firstMedia.type.name() == 'VIDEO'}" 
+                                       class="card-img-top" style="height: 200px; object-fit: cover;" muted onmouseover="this.play()" onmouseout="this.pause()" loop>
+                                     <source th:src="@{'/uploads/' + ${action.firstMedia.url}}" type="video/mp4">
+                                </video>
+                                <img th:if="${action.firstMedia == null}" 
+                                     src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" 
+                                     class="card-img-top" style="height: 200px; object-fit: cover;">
+                            </a>
+                            <span class="position-absolute top-0 start-0 m-3 badge bg-white text-dark shadow-sm py-2 px-3 rounded-pill fw-bold" th:text="${action.category}">Category</span>
+                        </div>
+                        <div class="card-body p-4 d-flex flex-column">
+                            <a th:href="@{'/actions/' + ${action.id}}" class="text-decoration-none">
+                                <h5 class="card-title fw-bold text-dark mb-1" th:text="${action.title}">Action Title</h5>
+                            </a>
+                            <div class="mb-3">
+                                <a th:href="@{'/organisations/' + ${action.organisation.id}}" class="text-primary text-decoration-none small fw-bold">
+                                    <i class="bi bi-building me-1"></i><span th:text="${action.organisation.name}">Org Name</span>
+                                </a>
+                            </div>
+                            <p class="card-text text-muted small flex-grow-1 mb-4" th:text="${#strings.abbreviate(action.description, 80)}">Description</p>
+                            
+                            <!-- Progress -->
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between small mb-2 fw-bold">
+                                    <span class="text-success" th:text="${action.amountRaised} + ' MAD'">0 MAD</span>
+                                    <span class="text-muted" th:text="${T(java.lang.Math).round((action.amountRaised.doubleValue() / action.fundingGoal.doubleValue()) * 100)} + '%'">0%</span>
+                                </div>
+                                <div style="height: 10px; border-radius: 5px; background: rgba(0,0,0,0.05); overflow: hidden; margin-bottom: 8px;">
+                                    <div style="height: 100%; border-radius: 5px; background: #10B981; transition: width 1s ease;"
+                                         th:styleappend="'width: ' + ${T(java.lang.Math).min(100.0, (action.amountRaised.doubleValue() / action.fundingGoal.doubleValue()) * 100.0)} + '%'">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Donate Button -->
+                            <a th:href="@{'/actions/' + ${action.id} + '/donate'}" 
+                               class="btn btn-success w-100 rounded-pill py-2 fw-bold text-white shadow-sm mt-auto" 
+                               style="background-color: #10B981; border: none;">
+                               <i class="bi bi-heart-fill me-2"></i>Donate to this Action
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pagination -->
+            <nav th:if="${totalPages > 1}" class="d-flex justify-content-center mt-5">
+                <ul class="pagination pagination-lg">
+                    <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                        <a class="page-link rounded-start-pill border-0 shadow-sm" th:href="@{/actions(page=${currentPage - 1}, category=${selectedCategory}, keyword=${keyword})}">&laquo;</a>
+                    </li>
+                    <li class="page-item mx-1" th:each="i : ${#numbers.sequence(0, totalPages - 1)}" th:classappend="${i == currentPage} ? 'active'">
+                        <a class="page-link border-0 shadow-sm rounded-circle" th:href="@{/actions(page=${i}, category=${selectedCategory}, keyword=${keyword})}" th:text="${i + 1}">1</a>
+                    </li>
+                    <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
+                        <a class="page-link rounded-end-pill border-0 shadow-sm" th:href="@{/actions(page=${currentPage + 1}, category=${selectedCategory}, keyword=${keyword})}">&raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
+</main>
+</body>
+</html>

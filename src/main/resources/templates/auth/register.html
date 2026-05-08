@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: html(~{::main})}">
+<body>
+<main>
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+
+            <!-- Page Header -->
+            <div class="text-center mb-5">
+                <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-semibold mb-3 d-inline-block">
+                    <i class="bi bi-person-plus me-1"></i> Create Account
+                </span>
+                <h1 class="fw-bold display-6 mb-2">Join CharityApp</h1>
+                <p class="text-muted">Choose how you want to use the platform</p>
+            </div>
+
+            <!-- Error Banner -->
+            <div th:if="${registrationError}" class="alert alert-danger alert-dismissible rounded-3 mb-4" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                <span th:text="${registrationError}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <!-- Type Selector Cards -->
+            <div class="row g-3 mb-4" id="typeSelector">
+                <!-- Donator Card -->
+                <div class="col-md-6">
+                    <div class="type-card card border-2 rounded-4 p-4 text-center h-100 cursor-pointer active"
+                         id="cardDonator" onclick="selectType('DONATOR')">
+                        <div class="type-icon mb-3">
+                            <div class="icon-circle bg-primary-subtle text-primary mx-auto">
+                                <i class="bi bi-heart-fill fs-3"></i>
+                            </div>
+                        </div>
+                        <h5 class="fw-bold mb-2">I want to Donate</h5>
+                        <p class="text-muted small mb-0">Support causes, track your impact, and connect with organisations you care about.</p>
+                        <div class="check-badge">
+                            <i class="bi bi-check-circle-fill text-primary fs-5"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Organisation Card -->
+                <div class="col-md-6">
+                    <div class="type-card card border-2 rounded-4 p-4 text-center h-100 cursor-pointer"
+                         id="cardOrg" onclick="selectType('ORGANISATION')">
+                        <div class="type-icon mb-3">
+                            <div class="icon-circle bg-success-subtle text-success mx-auto">
+                                <i class="bi bi-building-fill fs-3"></i>
+                            </div>
+                        </div>
+                        <h5 class="fw-bold mb-2">I represent an Organisation</h5>
+                        <p class="text-muted small mb-0">Register your charity, create fundraising campaigns, and receive donations.</p>
+                        <div class="check-badge d-none">
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Registration Form -->
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="card-header-accent" id="formHeader">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-person-fill me-2 header-icon" id="headerIcon"></i>
+                        <span id="headerText" class="fw-semibold">Donator Account</span>
+                    </div>
+                </div>
+                <div class="card-body p-4 p-md-5">
+                    <form th:action="@{/register}" th:object="${user}" method="post" id="registrationForm">
+                        <input type="hidden" id="accountType" name="accountType" value="DONATOR">
+
+                        <!-- Personal Info -->
+                        <h6 class="text-muted text-uppercase fw-bold small mb-3 letter-spacing">
+                            <i class="bi bi-person me-1"></i> Personal Information
+                        </h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">First Name</label>
+                                <input type="text" th:field="*{firstName}" class="form-control form-control-lg rounded-3"
+                                       th:classappend="${#fields.hasErrors('firstName')} ? 'is-invalid'"
+                                       placeholder="John">
+                                <div class="invalid-feedback" th:errors="*{firstName}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Last Name</label>
+                                <input type="text" th:field="*{lastName}" class="form-control form-control-lg rounded-3"
+                                       th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'"
+                                       placeholder="Doe">
+                                <div class="invalid-feedback" th:errors="*{lastName}"></div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small">Email Address</label>
+                                <input type="email" th:field="*{email}" class="form-control form-control-lg rounded-3"
+                                       th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'"
+                                       placeholder="john@example.com">
+                                <div class="invalid-feedback" th:errors="*{email}"></div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small">Password</label>
+                                <div class="input-group">
+                                    <input type="password" th:field="*{password}" id="passwordInput"
+                                           class="form-control form-control-lg rounded-start-3"
+                                           th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'"
+                                           placeholder="Min. 8 characters">
+                                    <button class="btn btn-outline-secondary" type="button" onclick="togglePassword()">
+                                        <i class="bi bi-eye" id="pwdIcon"></i>
+                                    </button>
+                                </div>
+                                <div class="invalid-feedback d-block" th:errors="*{password}"></div>
+                            </div>
+                        </div>
+
+                        <!-- Organisation Section (hidden by default) -->
+                        <div id="orgSection" class="d-none">
+                            <hr class="my-4">
+                            <h6 class="text-muted text-uppercase fw-bold small mb-3 letter-spacing">
+                                <i class="bi bi-building me-1"></i> Organisation Details
+                            </h6>
+                            <div class="alert alert-info rounded-3 small mb-3">
+                                <i class="bi bi-info-circle me-2"></i>
+                                Your organisation will be reviewed by our team before it goes live. You can manage it from your dashboard.
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Organisation Name <span class="text-danger">*</span></label>
+                                    <input type="text" th:field="*{orgName}" class="form-control rounded-3" placeholder="e.g. Hope Foundation">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Tax ID / Business Number <span class="text-danger">*</span></label>
+                                    <input type="text" th:field="*{orgTaxId}" class="form-control rounded-3" placeholder="e.g. TAX-001-2026">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold small">Legal Address <span class="text-danger">*</span></label>
+                                    <input type="text" th:field="*{orgLegalAddress}" class="form-control rounded-3" placeholder="e.g. 123 Main St, Casablanca">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold small">Primary Contact Person <span class="text-danger">*</span></label>
+                                    <input type="text" th:field="*{orgPrimaryContact}" class="form-control rounded-3" placeholder="e.g. +212 600 000 000">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold small">Mission / Description</label>
+                                    <textarea th:field="*{orgDescription}" class="form-control rounded-3" rows="3"
+                                              placeholder="Tell donors about your mission and impact..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-lg fw-bold py-3 rounded-3" id="submitBtn"
+                                    style="background: linear-gradient(135deg, #0d6efd, #6610f2); color: white; border: none;">
+                                <i class="bi bi-arrow-right-circle me-2"></i>
+                                <span id="submitText">Create Donator Account</span>
+                            </button>
+                        </div>
+
+                        <div class="text-center mt-4">
+                            <p class="text-muted small">
+                                Already have an account?
+                                <a th:href="@{/login}" class="fw-bold text-decoration-none">Sign in</a>
+                            </p>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<style>
+    .type-card {
+        cursor: pointer;
+        border-color: #dee2e6 !important;
+        transition: all 0.25s ease;
+        position: relative;
+        user-select: none;
+    }
+    .type-card:hover {
+        border-color: #0d6efd !important;
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(13,110,253,0.12) !important;
+    }
+    .type-card.active {
+        border-color: #0d6efd !important;
+        background: rgba(13,110,253,0.03);
+    }
+    .type-card.active-org {
+        border-color: #198754 !important;
+        background: rgba(25,135,84,0.03);
+    }
+    .icon-circle {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .check-badge {
+        position: absolute;
+        top: 12px;
+        right: 14px;
+    }
+    .card-header-accent {
+        background: linear-gradient(135deg, #0d6efd, #6610f2);
+        color: white;
+        padding: 1rem 1.5rem;
+        font-size: 0.9rem;
+    }
+    .card-header-accent.org-mode {
+        background: linear-gradient(135deg, #198754, #20c997);
+    }
+    .letter-spacing { letter-spacing: 0.05em; }
+</style>
+
+<script>
+    let currentType = 'DONATOR';
+
+    function selectType(type) {
+        currentType = type;
+        const cardDonator = document.getElementById('cardDonator');
+        const cardOrg = document.getElementById('cardOrg');
+        const orgSection = document.getElementById('orgSection');
+        const accountTypeInput = document.getElementById('accountType');
+        const submitText = document.getElementById('submitText');
+        const formHeader = document.querySelector('.card-header-accent');
+        const headerIcon = document.getElementById('headerIcon');
+        const headerText = document.getElementById('headerText');
+
+        cardDonator.querySelector('.check-badge').classList.add('d-none');
+        cardOrg.querySelector('.check-badge').classList.add('d-none');
+        cardDonator.classList.remove('active', 'active-org');
+        cardOrg.classList.remove('active', 'active-org');
+
+        if (type === 'DONATOR') {
+            cardDonator.classList.add('active');
+            cardDonator.querySelector('.check-badge').classList.remove('d-none');
+            orgSection.classList.add('d-none');
+            accountTypeInput.value = 'DONATOR';
+            submitText.textContent = 'Create Donator Account';
+            formHeader.classList.remove('org-mode');
+            headerIcon.className = 'bi bi-person-fill me-2 header-icon';
+            headerText.textContent = 'Donator Account';
+            document.getElementById('submitBtn').style.background = 'linear-gradient(135deg, #0d6efd, #6610f2)';
+        } else {
+            cardOrg.classList.add('active-org');
+            cardOrg.querySelector('.check-badge').classList.remove('d-none');
+            orgSection.classList.remove('d-none');
+            accountTypeInput.value = 'ORGANISATION';
+            submitText.textContent = 'Register Organisation';
+            formHeader.classList.add('org-mode');
+            headerIcon.className = 'bi bi-building-fill me-2 header-icon';
+            headerText.textContent = 'Organisation Account';
+            document.getElementById('submitBtn').style.background = 'linear-gradient(135deg, #198754, #20c997)';
+        }
+    }
+
+    function togglePassword() {
+        const input = document.getElementById('passwordInput');
+        const icon = document.getElementById('pwdIcon');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.className = 'bi bi-eye-slash';
+        } else {
+            input.type = 'password';
+            icon.className = 'bi bi-eye';
+        }
+    }
+</script>
+</main>
+</body>
+</html>

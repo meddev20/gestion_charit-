@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: html(~{::main})}">
+<body>
+<main>
+
+<style>
+    .org-logo-lg {
+        width: 100px; height: 100px;
+        border-radius: 1.5rem;
+        background: white;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 2.5rem; font-weight: 800;
+        color: var(--primary-color);
+        box-shadow: var(--shadow-hover);
+        flex-shrink: 0;
+        border: 2px solid var(--primary-color);
+    }
+    .stat-card {
+        background: white;
+        border-radius: 1.5rem;
+        padding: 1.5rem;
+        text-align: center;
+        box-shadow: var(--shadow-soft);
+        border: 1px solid rgba(0,0,0,0.03);
+        transition: transform 0.2s ease;
+    }
+    .stat-card:hover {
+        transform: translateY(-3px);
+    }
+    .stat-card .stat-value {
+        font-size: 1.8rem;
+        font-weight: 800;
+        color: var(--primary-color);
+    }
+    .action-card {
+        border: none;
+        border-radius: var(--card-radius);
+        overflow: hidden;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        background: var(--card-bg);
+    }
+    .action-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-hover) !important;
+    }
+    .progress-bar-custom {
+        height: 10px;
+        border-radius: 5px;
+        background: var(--bg-body);
+        overflow: hidden;
+    }
+    .progress-fill {
+        height: 100%;
+        border-radius: 5px;
+        background: var(--primary-color);
+        transition: width 1s ease;
+    }
+    .back-btn {
+        background: rgba(255,255,255,0.1);
+        color: white;
+        border-radius: 50rem;
+        padding: 0.5rem 1.5rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+    .back-btn:hover {
+        background: rgba(255,255,255,0.2);
+        color: white;
+    }
+    .no-actions-state {
+        text-align: center;
+        padding: 5rem 2rem;
+        background: white;
+        border-radius: 1.5rem;
+        box-shadow: var(--shadow-soft);
+    }
+</style>
+
+<!-- Hero -->
+<section class="bg-dark text-white pt-5 pb-5 mb-5 position-relative overflow-hidden" style="border-radius: 0 0 2rem 2rem; margin-top: -1.5rem; min-height: 400px; display: flex; align-items: center;">
+    <div class="position-absolute top-0 start-0 w-100 h-100" style="background: radial-gradient(circle at 80% 50%, rgba(16, 185, 129, 0.2) 0%, transparent 60%);"></div>
+    <div class="container position-relative z-1 py-4">
+        <!-- Back button -->
+        <a th:href="@{/organisations}" class="back-btn mb-4 d-inline-flex align-items-center gap-2 border-0">
+            <i class="bi bi-arrow-left"></i> All Organisations
+        </a>
+
+        <div class="d-flex align-items-center gap-4 flex-wrap">
+            <!-- Logo -->
+            <div class="org-logo-lg" th:if="${org.logoUrl == null or org.logoUrl.isEmpty()}">
+                <span th:text="${#strings.toUpperCase(#strings.substring(org.name, 0, 1))}">O</span>
+            </div>
+            <img th:unless="${org.logoUrl == null or org.logoUrl.isEmpty()}"
+                 th:src="${org.logoUrl}" alt="Logo"
+                 class="org-logo-lg" style="object-fit:cover;">
+
+            <div>
+                <div class="d-flex align-items-center gap-3 mb-2">
+                    <h1 class="display-5 fw-bold mb-0" style="letter-spacing: -1px;" th:text="${org.name}">Organisation Name</h1>
+                    <span class="badge bg-primary px-3 py-2 rounded-pill fw-bold" style="letter-spacing: 0.5px;">
+                        <i class="bi bi-patch-check-fill me-1"></i>Verified
+                    </span>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-4 text-white-50 fw-semibold mt-3 fs-5">
+                    <span><i class="bi bi-geo-alt me-2 text-primary"></i> <span th:text="${org.legalAddress}">Address</span></span>
+                    <span th:if="${org.primaryContact != null}"><i class="bi bi-telephone me-2 text-primary"></i> <span th:text="${org.primaryContact}">Contact</span></span>
+                </div>
+            </div>
+            
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container pb-5">
+
+    <!-- Stats Row -->
+    <div class="row g-4 mb-5" style="margin-top: -5rem; position: relative; z-index: 2;">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-value" th:text="${totalRaised != null ? totalRaised + ' MAD' : '0 MAD'}">0 MAD</div>
+                <div class="text-muted small fw-bold text-uppercase mt-2" style="letter-spacing: 1px;">Total Raised</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-value" th:text="${totalDonors != null ? totalDonors : 0}">0</div>
+                <div class="text-muted small fw-bold text-uppercase mt-2" style="letter-spacing: 1px;">Supporters</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-value" th:text="${totalActions != null ? totalActions : 0}">0</div>
+                <div class="text-muted small fw-bold text-uppercase mt-2" style="letter-spacing: 1px;">Total Campaigns</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-5">
+
+        <!-- LEFT: About -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm p-4 mb-4" style="border-radius: 1.5rem;">
+                <h5 class="fw-bold mb-3 text-dark d-flex align-items-center gap-2">
+                    <i class="bi bi-info-circle text-primary"></i> About Us
+                </h5>
+                <p class="text-muted fw-medium" style="line-height: 1.8;" th:text="${org.description != null ? org.description : 'No description provided.'}">
+                    Description here.
+                </p>
+            </div>
+            <div class="card border-0 shadow-sm p-4" style="border-radius: 1.5rem;">
+                <h6 class="fw-bold mb-4 text-dark text-uppercase" style="letter-spacing: 1px;">
+                    Organisation Info
+                </h6>
+                <div class="d-flex flex-column gap-4">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="bg-primary-subtle text-primary p-2 rounded-circle d-flex align-items-center justify-content-center">
+                            <i class="bi bi-hash fs-5"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted fw-bold text-uppercase small" style="letter-spacing: 0.5px;">Tax ID</div>
+                            <div class="fw-semibold text-dark fs-5" th:text="${org.taxId}">TAX-001</div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="bg-primary-subtle text-primary p-2 rounded-circle d-flex align-items-center justify-content-center">
+                            <i class="bi bi-calendar3 fs-5"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted fw-bold text-uppercase small" style="letter-spacing: 0.5px;">Member Since</div>
+                            <div class="fw-semibold text-dark fs-5" th:text="${#temporals.format(org.createdAt, 'MMM yyyy')}">Jan 2024</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Active Actions -->
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <h3 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
+                    <i class="bi bi-lightning-charge-fill text-primary"></i> Active Campaigns
+                </h3>
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 fw-bold" style="letter-spacing: 0.5px;"
+                      th:text="${#lists.size(actions)} + ' active'">0 active</span>
+            </div>
+
+            <!-- No actions -->
+            <div th:if="${#lists.isEmpty(actions)}" class="no-actions-state">
+                <i class="bi bi-calendar-x display-1 text-muted opacity-25 d-block mb-4"></i>
+                <h4 class="fw-bold text-dark mb-2">No active campaigns right now</h4>
+                <p class="text-muted fs-5">This organisation hasn't launched any active campaigns yet. Check back soon!</p>
+            </div>
+
+            <!-- Action Cards -->
+            <div class="row g-4">
+                <div class="col-md-6" th:each="action : ${actions}">
+                    <div class="card action-card h-100 border-0 shadow-sm">
+                        <div class="position-relative">
+                            <a th:href="@{'/actions/' + ${action.id}}">
+                                <img th:if="${action.firstMedia != null && action.firstMedia.type.name() == 'IMAGE'}" 
+                                     th:src="@{'/uploads/' + ${action.firstMedia.url}}" 
+                                     class="card-img-top" style="height: 180px; object-fit: cover;">
+                                <video th:if="${action.firstMedia != null && action.firstMedia.type.name() == 'VIDEO'}" 
+                                       class="card-img-top" style="height: 180px; object-fit: cover;" muted onmouseover="this.play()" onmouseout="this.pause()" loop>
+                                     <source th:src="@{'/uploads/' + ${action.firstMedia.url}}" type="video/mp4">
+                                </video>
+                                <div th:if="${action.firstMedia == null}" style="height:6px; background: var(--primary-color);"></div>
+                            </a>
+                        </div>
+                        <div class="card-body p-4 d-flex flex-column">
+
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 fw-bold"
+                                      th:text="${action.category}">Category</span>
+                                <span class="badge bg-light text-dark border rounded-pill px-2 py-1 fw-bold">Active</span>
+                            </div>
+
+                            <h5 class="fw-bold mb-2 text-dark" th:text="${action.title}">Action Title</h5>
+                            <p class="text-muted small flex-grow-1 mb-4 fw-medium"
+                               th:text="${#strings.abbreviate(action.description, 90)}">Description</p>
+
+                            <!-- Progress -->
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between small mb-2 fw-bold">
+                                    <span class="text-success" th:text="${action.amountRaised} + ' MAD'">0 MAD</span>
+                                    <span class="text-muted" th:text="${action.fundingGoal} + ' MAD'">0 MAD</span>
+                                </div>
+                                <div class="progress-bar-custom mb-2">
+                                    <div class="progress-fill"
+                                         th:style="'width: ' + ${T(java.lang.Math).min(100.0, (action.amountRaised.doubleValue() / action.fundingGoal.doubleValue()) * 100.0)} + '%'">
+                                    </div>
+                                </div>
+                                <div class="text-end small text-muted fw-bold"
+                                     th:text="${#numbers.formatDecimal(T(java.lang.Math).min(100.0, (action.amountRaised.doubleValue() / action.fundingGoal.doubleValue()) * 100.0), 0, 0)} + '% funded'">
+                                    0% funded
+                                </div>
+                            </div>
+
+                            <!-- Action date -->
+                            <div class="small text-muted mb-4 fw-semibold d-flex align-items-center gap-3">
+                                <span><i class="bi bi-calendar3 me-1 text-primary"></i> <span th:text="${#temporals.format(action.date, 'dd MMM yyyy')}">01 Jan 2026</span></span>
+                                <span><i class="bi bi-geo-alt me-1 text-primary"></i> <span th:text="${action.location}">Location</span></span>
+                            </div>
+
+                            <!-- Donate Button -->
+                            <a th:href="@{'/actions/' + ${action.id} + '/donate'}"
+                               class="btn btn-outline-primary w-100 fw-bold rounded-pill py-2 mt-auto d-flex align-items-center justify-content-center gap-2">
+                                <i class="bi bi-heart-fill"></i> Donate Now
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Bottom CTA -->
+    <div class="card border-0 mb-5 overflow-hidden" style="border-radius: 2rem; margin-top: 5rem; box-shadow: 0 20px 40px rgba(16, 185, 129, 0.2);">
+        <div class="bg-primary text-white text-center position-relative" style="padding: 4rem 2.5rem;">
+            <div class="position-absolute top-0 start-0 w-100 h-100" style="background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.15) 0%, transparent 70%);"></div>
+            <div class="position-relative z-1">
+                <h3 class="display-6 fw-bold mb-3" style="letter-spacing: -1px;">Want to explore more causes?</h3>
+                <p class="lead text-white-50 mb-5 fw-semibold" style="max-width: 600px; margin: 0 auto;">Discover all organisations and their active campaigns on our platform.</p>
+                <div class="d-flex justify-content-center gap-3 flex-wrap">
+                    <a th:href="@{/organisations}" class="btn btn-light rounded-pill px-5 py-3 fw-bold text-primary shadow-sm">
+                        <i class="bi bi-buildings me-2"></i> All Organisations
+                    </a>
+                    <a th:href="@{/actions}" class="btn btn-outline-light rounded-pill px-5 py-3 fw-bold">
+                        <i class="bi bi-lightning me-2"></i> Browse Campaigns
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</main>
+</body>
+</html>

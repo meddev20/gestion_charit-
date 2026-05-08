@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: html(~{::main})}">
+<body>
+<main>
+<div class="container py-5">
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4 text-center">
+                <div class="avatar-lg bg-primary text-white rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" 
+                     style="width: 80px; height: 80px; font-size: 2rem;" th:text="${user.firstName.substring(0,1)}">U</div>
+                <h3 class="fw-bold" th:text="${user.firstName + ' ' + user.lastName}">User Name</h3>
+                <p class="text-muted" th:text="${user.email}">user@example.com</p>
+                <span class="badge bg-light text-dark border" th:text="${user.role}">USER</span>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 p-4 mt-4">
+                <h5 class="fw-bold mb-4" th:text="#{profile.info}">Update Profile</h5>
+                <form th:action="@{/profile}" method="post" th:object="${user}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold" th:text="#{auth.register.firstname}">First Name</label>
+                        <input type="text" th:field="*{firstName}" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold" th:text="#{auth.register.lastname}">Last Name</label>
+                        <input type="text" th:field="*{lastName}" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold" th:text="#{auth.login.password}">New Password (optional)</label>
+                        <input type="password" th:field="*{password}" class="form-control" placeholder="••••••••">
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary rounded-pill" th:text="#{profile.update.btn}">Update Profile</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <h4 class="fw-bold mb-4" th:text="#{profile.donations.title}">My Donations</h4>
+                <div th:if="${#lists.isEmpty(donations)}" class="text-center py-5">
+                    <p class="text-muted" th:text="#{profile.donations.empty}">You haven't made any donations yet.</p>
+                    <a th:href="@{/actions}" class="btn btn-outline-primary rounded-pill" th:text="#{nav.explore}">Explore Causes</a>
+                </div>
+                <div th:if="${!#lists.isEmpty(donations)}" class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th th:text="#{profile.donations.action}">Action</th>
+                                <th th:text="#{profile.donations.amount}">Amount</th>
+                                <th th:text="#{profile.donations.date}">Date</th>
+                                <th th:text="#{profile.donations.status}">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="donation : ${donations}">
+                                <td th:text="${donation.charityAction != null ? donation.charityAction.title : (donation.organisation != null ? donation.organisation.name : 'General Donation')}">Action</td>
+                                <td class="fw-bold" th:text="${donation.amount + ' MAD'}">0 MAD</td>
+                                <td th:text="${#temporals.format(donation.createdAt, 'MMM dd, yyyy')}">Date</td>
+                                <td>
+                                    <span class="badge px-3" 
+                                          th:classappend="${donation.paymentStatus.name() == 'COMPLETED'} ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning'" 
+                                          th:text="${donation.paymentStatus}">COMPLETED</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Org Profile - Charity App</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .sidebar { background-color: #fff; border-right: 1px solid #dee2e6; height: 100vh; }
+        .main-content { background-color: #f8f9fa; min-height: 100vh; }
+        .status-banner { border-radius: 0.5rem; }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid">
+    <div class="row">
+        <!-- Main Content -->
+        <div class="col-12 main-content py-4">
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2 class="fw-bold">Organisation Profile</h2>
+                    <a th:href="@{/dashboard}" class="btn btn-outline-secondary">Back to Dashboard</a>
+                </div>
+
+                <!-- Approval Status Banner -->
+                <div th:if="${!isApproved}" class="alert alert-warning status-banner d-flex align-items-center p-4 mb-4 shadow-sm">
+                    <div class="me-4">
+                        <span class="fs-1">⏳</span>
+                    </div>
+                    <div>
+                        <h4 class="alert-heading fw-bold mb-1">Pending Approval</h4>
+                        <p class="mb-0 text-dark">Your organisation is currently being reviewed by our administrators. You will be notified once it's approved.</p>
+                    </div>
+                </div>
+
+                <div th:if="${isApproved}" class="alert alert-success status-banner d-flex align-items-center p-4 mb-4 shadow-sm">
+                    <div class="me-4">
+                        <span class="fs-1">✅</span>
+                    </div>
+                    <div>
+                        <h4 class="alert-heading fw-bold mb-1">Verified Organisation</h4>
+                        <p class="mb-0">Your organisation is approved. You can now create and manage charity actions.</p>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-lg-8">
+                        <div class="card border-0 shadow-sm rounded-4">
+                            <div class="card-body p-4 p-md-5">
+                                <h5 class="card-title fw-bold mb-4">Edit Details</h5>
+                                <div th:if="${param.success}" class="alert alert-success">Profile updated successfully.</div>
+                                
+                                <form th:action="@{/org/profile/update}" th:object="${org}" method="post">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-semibold">Name</label>
+                                            <input type="text" th:field="*{name}" class="form-control">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-semibold">Tax ID</label>
+                                            <input type="text" th:field="*{taxId}" class="form-control">
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label fw-semibold">Legal Address</label>
+                                            <input type="text" th:field="*{legalAddress}" class="form-control">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-semibold">Contact Person</label>
+                                            <input type="text" th:field="*{primaryContact}" class="form-control">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-semibold">Logo URL</label>
+                                            <input type="url" th:field="*{logoUrl}" class="form-control">
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label fw-semibold">Mission Description</label>
+                                            <textarea th:field="*{description}" class="form-control" rows="5"></textarea>
+                                        </div>
+                                        <div class="col-12 mt-4">
+                                            <button type="submit" class="btn btn-primary btn-lg px-5">Save Changes</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-lg-4">
+                        <div class="card border-0 shadow-sm rounded-4 text-center p-4">
+                            <img th:src="${org.logoUrl != null && !org.logoUrl.isEmpty() ? org.logoUrl : 'https://via.placeholder.com/150'}" 
+                                 class="card-img-top rounded-circle mx-auto mb-3" style="width: 150px; height: 150px; object-fit: cover;">
+                            <h4 class="fw-bold" th:text="${org.name}">Org Name</h4>
+                            <p class="text-muted" th:text="${org.primaryContact}">Contact</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
