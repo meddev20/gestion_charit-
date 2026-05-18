@@ -1,7 +1,7 @@
 # Project Context: Charity App
 
 ## Overview
-This is a Spring Boot 3.x project designed for a charity application. It uses a multi-database approach with both Relational (PostgreSQL/H2) and NoSQL (MongoDB) data stores.
+This is a Spring Boot 3.x project designed for a charity application. It has been fully migrated to use MongoDB as the sole primary data store.
 
 ## Technical Stack
 - **Framework**: Spring Boot 3.2.5
@@ -9,42 +9,39 @@ This is a Spring Boot 3.x project designed for a charity application. It uses a 
 - **Security**: Spring Security
 - **View Engine**: Thymeleaf
 - **Databases**:
-  - PostgreSQL (Production)
-  - H2 (Development/In-Memory)
-  - MongoDB
+  - MongoDB (Primary Database)
 - **Utilities**: Lombok, Spring Boot DevTools
 
 ## Project Structure
 The project follows a standard layered architecture:
 - `controller`: REST and Web controllers.
 - `service`: Business logic layer.
-- `repository`: Data access layer (JPA and MongoDB).
-- `model`: Entity and Data models.
+- `repository`: Data access layer (MongoDB).
+- `model`: Document models.
 - `dto`: Data Transfer Objects.
 - `config`: Configuration classes (Security, Database, etc.).
 
 ## Environment Profiles
-- `dev`: Uses H2 database for rapid development.
-- `prod`: Configured for PostgreSQL production environment (used in Docker).
+- `dev`: Uses local or embedded MongoDB for development.
+- `prod`: Configured for MongoDB production environment (used in Docker).
 
 ## Docker Setup
 The project is containerized using Docker and Docker Compose:
 - **Dockerfile**: Multi-stage build using `maven:3.9` and `eclipse-temurin:21`.
 - **Services**:
   - `app`: The Spring Boot application (exposed on port 8080).
-  - `postgres`: PostgreSQL 15 database.
   - `mongodb`: MongoDB 6.0 database.
 - **Orchestration**: `docker-compose.yml` manages service dependencies and environment variables.
 - **Credentials**: Managed via `.env` file.
 
-## Domain Model (JPA)
-The following JPA entities are implemented with PostgreSQL in mind:
+## Domain Model (MongoDB Documents)
+The following MongoDB models are implemented:
 - **User**: System users with roles (`USER`, `ADMIN`, `SUPER_ADMIN`) and providers (`LOCAL`, `GOOGLE`).
 - **Organisation**: Charities or organizations managing actions. Includes approval status and contact info.
 - **CharityAction**: Specific events or campaigns with funding goals, categories (`EDUCATION`, `HEALTH`, etc.), and status (`ACTIVE`, `ARCHIVED`).
 - **Donation**: Records of financial contributions, linking a `User` to a `CharityAction`.
 
-### Relationships:
+### Relationships (Mapped using DBRef references):
 - `Organisation` 1:N `CharityAction`
 - `User` 1:N `Donation`
 - `CharityAction` 1:N `Donation`
@@ -59,7 +56,7 @@ The following MongoDB documents are used for non-relational data:
 - `ActionLogRepository`: Standard Mongo CRUD operations.
 
 ## Repository Layer (Data Access)
-The following JPA repositories provide data access with custom query methods:
+The following MongoDB repositories provide data access with custom query methods:
 - **UserRepository**: Includes `findByEmail` for authentication.
 - **OrganisationRepository**: Includes `findByIsApproved` for moderation.
 - **CharityActionRepository**: Includes `findByCategoryAndStatus` and `findByOrganisationId`.

@@ -64,16 +64,8 @@ public class DonationController {
         User user = userRepository.findByEmail(userDetails.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found: " + userDetails.getUsername()));
         
-        Donation pendingDonation = Donation.builder()
-                .amount(amount)
-                .user(user)
-                .charityAction(action)
-                .paymentStatus(PaymentStatus.PENDING)
-                .build();
-        pendingDonation = donationRepository.save(pendingDonation);
-
         String baseUrl = request.getRequestURL().toString().replace(request.getRequestURI(), "");
-        Session session = stripeService.createCheckoutSession(action.getTitle(), action.getId(), user.getId(), amount, baseUrl, pendingDonation.getId());
+        Session session = stripeService.createCheckoutSession(action.getTitle(), action.getId(), user.getId(), amount, baseUrl);
         
         return "redirect:" + session.getUrl();
     }
@@ -89,16 +81,8 @@ public class DonationController {
         User user = userRepository.findByEmail(userDetails.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found: " + userDetails.getUsername()));
         
-        Donation pendingDonation = Donation.builder()
-                .amount(amount)
-                .user(user)
-                .organisation(org)
-                .paymentStatus(PaymentStatus.PENDING)
-                .build();
-        pendingDonation = donationRepository.save(pendingDonation);
-
         String baseUrl = request.getRequestURL().toString().replace(request.getRequestURI(), "");
-        Session session = stripeService.createOrgCheckoutSession(org.getName(), org.getId(), user.getId(), amount, baseUrl, pendingDonation.getId());
+        Session session = stripeService.createOrgCheckoutSession(org.getName(), org.getId(), user.getId(), amount, baseUrl);
         
         return "redirect:" + session.getUrl();
     }
@@ -111,43 +95,57 @@ public class DonationController {
         String orgIdStr = session.getMetadata().get("organisationId");
         Long userId = Long.parseLong(session.getMetadata().get("userId"));
         BigDecimal amount = new BigDecimal(session.getMetadata().get("amount"));
-        Long donationId = Long.parseLong(session.getMetadata().get("donationId"));
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
                 
-        Donation donation = donationRepository.findById(donationId)
-                .orElseThrow(() -> new RuntimeException("Donation not found"));
+        // Check if donation already processed for this session
+        java.util.Optional<Donation> existingDonationOpt = donationRepository.findByStripeSessionId(sessionId);
+        Donation donation;
         
-        // Only update if it's pending to prevent double processing
-        if (donation.getPaymentStatus() == PaymentStatus.PENDING) {
-            donation.setPaymentStatus(PaymentStatus.COMPLETED);
-            donationRepository.save(donation);
+        if (existingDonationOpt.isPresent()) {
+            donation = existingDonationOpt.get();
+        } else {
+            // Create completed donation now!
+            Donation.DonationBuilder donationBuilder = Donation.builder()
+                    .amount(amount)
+                    .user(user)
+                    .paymentStatus(PaymentStatus.COMPLETED)
+                    .stripeSessionId(sessionId);
+
+            CharityAction action = null;
+            Organisation org = null;
 
             if (actionIdStr != null) {
                 Long actionId = Long.parseLong(actionIdStr);
-                CharityAction action = charityActionRepository.findById(actionId)
+                action = charityActionRepository.findById(actionId)
                         .orElseThrow(() -> new RuntimeException("Action not found"));
+                donationBuilder.charityAction(action);
+            } else if (orgIdStr != null) {
+                Long orgId = Long.parseLong(orgIdStr);
+                org = organisationRepository.findById(orgId)
+                        .orElseThrow(() -> new RuntimeException("Organisation not found"));
+                donationBuilder.organisation(org);
+            }
+
+            donation = donationBuilder.build();
+            donation = donationRepository.save(donation);
+
+            // Trigger post-processing if it was just completed
+            if (action != null) {
                 try {
-                    charityActionService.incrementAmountRaised(actionId, amount);
+                    charityActionService.incrementAmountRaised(action.getId(), amount);
                     notificationService.sendDonationConfirmation(user, action, donation);
                 } catch (Exception e) {
                     System.err.println("Error in post-donation processing: " + e.getMessage());
                 }
-                model.addAttribute("actionTitle", action.getTitle());
-            } else if (orgIdStr != null) {
-                Long orgId = Long.parseLong(orgIdStr);
-                Organisation org = organisationRepository.findById(orgId)
-                        .orElseThrow(() -> new RuntimeException("Organisation not found"));
-                model.addAttribute("orgName", org.getName());
             }
-        } else {
-            // Already processed
-            if (actionIdStr != null) {
-                model.addAttribute("actionTitle", donation.getCharityAction().getTitle());
-            } else if (orgIdStr != null) {
-                model.addAttribute("orgName", donation.getOrganisation().getName());
-            }
+        }
+
+        if (donation.getCharityAction() != null) {
+            model.addAttribute("actionTitle", donation.getCharityAction().getTitle());
+        } else if (donation.getOrganisation() != null) {
+            model.addAttribute("orgName", donation.getOrganisation().getName());
         }
 
         model.addAttribute("amount", amount);
@@ -155,7 +153,40 @@ public class DonationController {
     }
 
     @GetMapping("/donate/cancel")
-    public String handleCancel() {
+    public String handleCancel(@RequestParam(value = "session_id", required = false) String sessionId, Model model) throws StripeException {
+        if (sessionId != null) {
+            java.util.Optional<Donation> existingDonationOpt = donationRepository.findByStripeSessionId(sessionId);
+            if (existingDonationOpt.isEmpty()) {
+                Session session = stripeService.getSession(sessionId);
+                String actionIdStr = session.getMetadata().get("charityActionId");
+                String orgIdStr = session.getMetadata().get("organisationId");
+                Long userId = Long.parseLong(session.getMetadata().get("userId"));
+                BigDecimal amount = new BigDecimal(session.getMetadata().get("amount"));
+
+                User user = userRepository.findById(userId)
+                        .orElseThrow(() -> new RuntimeException("User not found"));
+
+                Donation.DonationBuilder donationBuilder = Donation.builder()
+                        .amount(amount)
+                        .user(user)
+                        .paymentStatus(PaymentStatus.CANCELLED)
+                        .stripeSessionId(sessionId);
+
+                if (actionIdStr != null) {
+                    Long actionId = Long.parseLong(actionIdStr);
+                    CharityAction action = charityActionRepository.findById(actionId)
+                            .orElseThrow(() -> new RuntimeException("Action not found"));
+                    donationBuilder.charityAction(action);
+                } else if (orgIdStr != null) {
+                    Long orgId = Long.parseLong(orgIdStr);
+                    Organisation org = organisationRepository.findById(orgId)
+                            .orElseThrow(() -> new RuntimeException("Organisation not found"));
+                    donationBuilder.organisation(org);
+                }
+
+                donationRepository.save(donationBuilder.build());
+            }
+        }
         return "donation/cancel";
     }
 }

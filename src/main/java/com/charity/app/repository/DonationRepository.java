@@ -8,12 +8,14 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface DonationRepository extends MongoRepository<Donation, Long> {
     List<Donation> findByUserIdOrderByCreatedAtDesc(Long userId);
     List<Donation> findTop5ByCharityActionIdOrderByCreatedAtDesc(Long charityActionId);
     List<Donation> findTop5ByOrderByCreatedAtDesc();
+    Optional<Donation> findByStripeSessionId(String stripeSessionId);
 
     long countByUserId(Long userId);
 

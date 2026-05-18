@@ -39,4 +39,6 @@ public class Donation {
     private LocalDateTime createdAt;
 
     private PaymentStatus paymentStatus;
+
+    private String stripeSessionId;
 }

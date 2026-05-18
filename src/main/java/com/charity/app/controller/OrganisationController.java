@@ -48,7 +48,6 @@ public class OrganisationController {
         Organisation org = orgs.get(0);
         List<CharityAction> actions = charityActionRepository.findByOrganisationId(org.getId());
         List<Long> actionIds = actions.stream().map(CharityAction::getId).toList();
-        
         List<com.charity.app.model.Donation> orgDonations = donationRepository.findAll().stream()
                 .filter(d -> d.getPaymentStatus() == com.charity.app.model.enums.PaymentStatus.COMPLETED)
                 .filter(d -> (d.getOrganisation() != null && d.getOrganisation().getId().equals(org.getId()))

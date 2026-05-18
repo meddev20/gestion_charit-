@@ -23,15 +23,15 @@ public class StripeService {
         Stripe.apiKey = secretKey;
     }
 
-    public Session createCheckoutSession(String actionTitle, Long actionId, Long userId, BigDecimal amount, String baseUrl, Long donationId) throws StripeException {
-        return createSession(actionTitle, actionId, null, userId, amount, baseUrl, donationId);
+    public Session createCheckoutSession(String actionTitle, Long actionId, Long userId, BigDecimal amount, String baseUrl) throws StripeException {
+        return createSession(actionTitle, actionId, null, userId, amount, baseUrl);
     }
 
-    public Session createOrgCheckoutSession(String orgName, Long orgId, Long userId, BigDecimal amount, String baseUrl, Long donationId) throws StripeException {
-        return createSession(orgName, null, orgId, userId, amount, baseUrl, donationId);
+    public Session createOrgCheckoutSession(String orgName, Long orgId, Long userId, BigDecimal amount, String baseUrl) throws StripeException {
+        return createSession(orgName, null, orgId, userId, amount, baseUrl);
     }
 
-    private Session createSession(String title, Long actionId, Long orgId, Long userId, BigDecimal amount, String baseUrl, Long donationId) throws StripeException {
+    private Session createSession(String title, Long actionId, Long orgId, Long userId, BigDecimal amount, String baseUrl) throws StripeException {
         // Convert amount to cents
         long amountInCents = amount.multiply(new BigDecimal(100)).longValue();
 
@@ -39,7 +39,7 @@ public class StripeService {
                 .addPaymentMethodType(SessionCreateParams.PaymentMethodType.CARD)
                 .setMode(SessionCreateParams.Mode.PAYMENT)
                 .setSuccessUrl(baseUrl + "/donate/success?session_id={CHECKOUT_SESSION_ID}")
-                .setCancelUrl(baseUrl + "/donate/cancel")
+                .setCancelUrl(baseUrl + "/donate/cancel?session_id={CHECKOUT_SESSION_ID}")
                 .addLineItem(
                         SessionCreateParams.LineItem.builder()
                                 .setQuantity(1L)
@@ -57,8 +57,7 @@ public class StripeService {
                                 .build()
                 )
                 .putMetadata("userId", userId.toString())
-                .putMetadata("amount", amount.toString())
-                .putMetadata("donationId", donationId.toString());
+                .putMetadata("amount", amount.toString());
 
         if (actionId != null) builder.putMetadata("charityActionId", actionId.toString());
         if (orgId != null) builder.putMetadata("organisationId", orgId.toString());
