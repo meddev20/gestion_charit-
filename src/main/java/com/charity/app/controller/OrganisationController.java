@@ -52,7 +52,12 @@ public class OrganisationController {
                 .filter(d -> d.getPaymentStatus() == com.charity.app.model.enums.PaymentStatus.COMPLETED)
                 .filter(d -> (d.getOrganisation() != null && d.getOrganisation().getId().equals(org.getId()))
                         || (d.getCharityAction() != null && actionIds.contains(d.getCharityAction().getId())))
-                .sorted(java.util.Comparator.comparing(com.charity.app.model.Donation::getCreatedAt).reversed())
+                .sorted((d1, d2) -> {
+                    if (d1.getCreatedAt() == null && d2.getCreatedAt() == null) return 0;
+                    if (d1.getCreatedAt() == null) return 1;
+                    if (d2.getCreatedAt() == null) return -1;
+                    return d2.getCreatedAt().compareTo(d1.getCreatedAt());
+                })
                 .toList();
 
         BigDecimal totalRaised = orgDonations.stream()

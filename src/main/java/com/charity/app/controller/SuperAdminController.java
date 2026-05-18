@@ -42,7 +42,12 @@ public class SuperAdminController {
 
         List<Donation> recentDonations = allDonations.stream()
                 .filter(d -> d.getPaymentStatus() == com.charity.app.model.enums.PaymentStatus.COMPLETED)
-                .sorted(java.util.Comparator.comparing(Donation::getCreatedAt).reversed())
+                .sorted((d1, d2) -> {
+                    if (d1.getCreatedAt() == null && d2.getCreatedAt() == null) return 0;
+                    if (d1.getCreatedAt() == null) return 1;
+                    if (d2.getCreatedAt() == null) return -1;
+                    return d2.getCreatedAt().compareTo(d1.getCreatedAt());
+                })
                 .limit(5)
                 .toList();
 
