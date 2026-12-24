@@ -9,5 +9,5 @@ resources:
   - networkpolicies.yaml
 images:
   - name: charity-app
-    newName: ghcr.io/meddev20/gestion_charit-
+    newName: ghcr.io/meddev20/gestion-charite
     newTag: latest
