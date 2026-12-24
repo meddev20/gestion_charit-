@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: html(~{::main})}">
+<body>
+<main>
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-5">
+        <div>
+            <h1 class="fw-bold mb-1" style="letter-spacing: -1px;">
+                <i class="bi bi-people text-primary me-2"></i>User Management
+            </h1>
+            <p class="text-muted">Manage all registered users on the platform.</p>
+        </div>
+        <a th:href="@{/admin/dashboard}" class="btn btn-outline-secondary rounded-pill px-4">
+            <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <div th:if="${roleChanged}" class="alert alert-success alert-dismissible fade show" role="alert">
+        User role updated successfully.
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${userDeleted}" class="alert alert-warning alert-dismissible fade show" role="alert">
+        User has been deleted.
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4">User</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Joined</th>
+                        <th class="text-end pe-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="u : ${users}">
+                        <td class="ps-4">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width:40px;height:40px;font-weight:700;" th:text="${u.firstName.substring(0,1) + u.lastName.substring(0,1)}">AB</div>
+                                <div class="fw-bold" th:text="${u.firstName + ' ' + u.lastName}">Name</div>
+                            </div>
+                        </td>
+                        <td class="text-muted" th:text="${u.email}">email@example.com</td>
+                        <td>
+                            <span class="badge px-3 py-2 rounded-pill"
+                                  th:classappend="${u.role.name() == 'SUPER_ADMIN'} ? 'bg-danger-subtle text-danger' : (${u.role.name() == 'ADMIN'} ? 'bg-primary-subtle text-primary' : 'bg-secondary-subtle text-secondary')"
+                                  th:text="${u.role}">ROLE</span>
+                        </td>
+                        <td class="text-muted small" th:text="${u.createdAt != null ? #temporals.format(u.createdAt, 'dd MMM yyyy') : 'N/A'}">Date</td>
+                        <td class="text-end pe-4">
+                            <div class="d-flex justify-content-end gap-2">
+                                <form th:action="@{'/admin/users/' + ${u.id} + '/role'}" method="post" class="d-flex gap-1 m-0">
+                                    <select name="role" class="form-select form-select-sm" style="width: auto;">
+                                        <option th:each="r : ${roles}" th:value="${r}" th:text="${r}" th:selected="${r == u.role}">ROLE</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill px-3">Update</button>
+                                </form>
+                                <form th:action="@{'/admin/users/' + ${u.id} + '/delete'}" method="post" class="m-0"
+                                      onsubmit="return confirm('Are you sure you want to delete this user?');">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</main>
+</body>
+</html>

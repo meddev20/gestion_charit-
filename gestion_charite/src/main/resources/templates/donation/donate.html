@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: html(~{::main})}">
+<body>
+<main>
+<div class="container py-5 mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Action/Org Info -->
+            <div class="card border-0 shadow-lg mb-5" style="border-radius: 2rem; overflow: hidden;">
+                <div class="bg-dark p-5 text-white position-relative">
+                    <div class="position-absolute top-0 start-0 w-100 h-100" style="background: radial-gradient(circle at 80% 50%, rgba(16, 185, 129, 0.25) 0%, transparent 60%);"></div>
+                    <div class="position-relative z-1">
+                        <span class="badge bg-primary px-3 py-2 rounded-pill fw-bold mb-3" style="letter-spacing: 0.5px;">Secure Checkout</span>
+                        <h2 class="display-6 fw-bold mb-2" style="letter-spacing: -1px;" th:text="#{donation.title}">Make a Donation</h2>
+                        <p class="lead text-white-50 mb-0 fw-semibold" th:text="${type == 'ACTION' ? action.title : org.name}">Title</p>
+                    </div>
+                </div>
+                
+                <div class="card-body p-5 bg-white" th:if="${type == 'ACTION'}">
+                    <div class="bg-light p-4 rounded-4 mb-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="fs-5 fw-bold text-success" th:text="${action.amountRaised + ' MAD'}">0 MAD</span>
+                            <span class="text-muted fw-bold text-uppercase small" style="letter-spacing: 0.5px;" th:text="'Goal: ' + ${action.fundingGoal} + ' MAD'">Goal: 0 MAD</span>
+                        </div>
+                        <div style="height: 10px; border-radius: 5px; background: rgba(0,0,0,0.05); overflow: hidden;">
+                            <div style="height: 100%; border-radius: 5px; background: #10B981; transition: width 1s ease;"
+                                 th:styleappend="'width: ' + ${T(java.lang.Math).min(100.0, (action.amountRaised.doubleValue() / action.fundingGoal.doubleValue()) * 100.0)} + '%'">
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-muted fs-5 fw-medium" style="line-height: 1.6;" th:text="${#strings.abbreviate(action.description, 200)}">Description</p>
+                </div>
+                
+                <div class="card-body p-5 bg-white" th:if="${type == 'ORG'}">
+                    <p class="text-muted fs-5 fw-medium mb-4" style="line-height: 1.6;" th:text="${org.description}">Description</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="badge bg-light text-dark border px-3 py-2 rounded-pill fw-bold" th:text="${org.legalAddress}"><i class="bi bi-geo-alt text-primary me-1"></i> Address</span>
+                        <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-bold"><i class="bi bi-patch-check-fill me-1"></i> Verified Organisation</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Donation Form -->
+            <div class="card border-0 shadow-sm p-5" style="border-radius: 2rem;">
+                <h4 class="fw-bold mb-4 text-dark" th:text="#{donation.select_amount}">Select Amount</h4>
+                
+                <form th:action="@{${type == 'ACTION' ? '/actions/' + action.id + '/donate/create-session' : '/organisations/' + org.id + '/donate/create-session'}}" method="post">
+                    <!-- Quick Amount Buttons -->
+                    <div class="row g-3 mb-5">
+                        <div class="col-6 col-md-3">
+                            <input type="radio" class="btn-check" name="amountOption" id="amt50" value="50" autocomplete="off">
+                            <label class="btn btn-outline-primary w-100 py-3 fw-bold rounded-4 shadow-sm" for="amt50">50 MAD</label>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <input type="radio" class="btn-check" name="amountOption" id="amt100" value="100" autocomplete="off" checked>
+                            <label class="btn btn-outline-primary w-100 py-3 fw-bold rounded-4 shadow-sm" for="amt100">100 MAD</label>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <input type="radio" class="btn-check" name="amountOption" id="amt250" value="250" autocomplete="off">
+                            <label class="btn btn-outline-primary w-100 py-3 fw-bold rounded-4 shadow-sm" for="amt250">250 MAD</label>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <input type="radio" class="btn-check" name="amountOption" id="amt500" value="500" autocomplete="off">
+                            <label class="btn btn-outline-primary w-100 py-3 fw-bold rounded-4 shadow-sm" for="amt500">500 MAD</label>
+                        </div>
+                    </div>
+
+                    <!-- Custom Amount -->
+                    <div class="mb-5 bg-light p-4 rounded-4">
+                        <label class="form-label fw-bold text-dark mb-3">Or enter a custom amount (MAD)</label>
+                        <div class="input-group input-group-lg shadow-sm" style="border-radius: 1rem; overflow: hidden;">
+                            <span class="input-group-text bg-white border-0 text-muted fw-bold px-4">MAD</span>
+                            <input type="number" name="amount" id="amountInput" class="form-control border-0 fw-bold text-dark fs-4" min="10" step="1" value="100" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill py-4 fw-bold shadow-lg fs-5 d-flex justify-content-center align-items-center gap-2">
+                        <i class="bi bi-lock-fill"></i> <span th:text="#{donation.proceed}">Proceed to Secure Payment</span>
+                    </button>
+                    
+                    <div class="text-center mt-4">
+                        <p class="text-muted fw-semibold small mb-0"><i class="bi bi-shield-check text-success fs-5 me-1 align-middle"></i> Secured by Stripe. Your payment is encrypted and 100% safe.</p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Sync radio buttons with input
+    document.querySelectorAll('input[name="amountOption"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            document.getElementById('amountInput').value = this.value;
+        });
+    });
+</script>
+</main>
+</body>
+</html>

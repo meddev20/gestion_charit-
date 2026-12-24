@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: html(~{::main})}">
+<body>
+<main>
+<div class="container py-5">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-5">
+        <div>
+            <h1 class="fw-bold mb-1" style="letter-spacing: -1px;">
+                <i class="bi bi-speedometer2 text-primary me-2"></i>Admin Dashboard
+            </h1>
+            <p class="text-muted">Platform overview and management.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/admin/users}" class="btn btn-outline-primary rounded-pill px-4">
+                <i class="bi bi-people me-1"></i> Users
+            </a>
+            <a th:href="@{/admin/organisations}" class="btn btn-outline-primary rounded-pill px-4">
+                <i class="bi bi-building me-1"></i> Organisations
+            </a>
+            <a th:href="@{/admin/stats}" class="btn btn-primary rounded-pill px-4">
+                <i class="bi bi-bar-chart me-1"></i> Statistics
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="bg-primary-subtle p-3 rounded-3">
+                        <i class="bi bi-people-fill text-primary fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-bold">Total Users</div>
+                        <div class="fs-3 fw-bold" th:text="${totalUsers}">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="bg-success-subtle p-3 rounded-3">
+                        <i class="bi bi-cash-stack text-success fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-bold">Total Donations</div>
+                        <div class="fs-3 fw-bold" th:text="${totalDonations + ' MAD'}">0 MAD</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="bg-warning-subtle p-3 rounded-3">
+                        <i class="bi bi-building text-warning fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-bold">Organisations</div>
+                        <div class="fs-3 fw-bold" th:text="${totalOrgs}">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="bg-info-subtle p-3 rounded-3">
+                        <i class="bi bi-flag-fill text-info fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-bold">Active Actions</div>
+                        <div class="fs-3 fw-bold" th:text="${totalActions}">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recent Donations -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <h5 class="fw-bold mb-4"><i class="bi bi-clock-history text-primary me-2"></i>Recent Donations</h5>
+                <div th:if="${#lists.isEmpty(recentDonations)}" class="text-center py-4 text-muted">
+                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                    No donations yet.
+                </div>
+                <div th:unless="${#lists.isEmpty(recentDonations)}" class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Donor</th>
+                                <th>Action</th>
+                                <th>Amount</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="d : ${recentDonations}">
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width:32px;height:32px;font-size:0.8rem;" th:text="${d.user.firstName.substring(0,1)}">U</div>
+                                        <span th:text="${d.user.firstName + ' ' + d.user.lastName}">Name</span>
+                                    </div>
+                                </td>
+                                <td th:text="${d.charityAction != null ? d.charityAction.title : (d.organisation != null ? d.organisation.name : 'General Donation')}">Action</td>
+                                <td class="fw-bold text-success" th:text="${d.amount + ' MAD'}">0 MAD</td>
+                                <td class="text-muted small" th:text="${#temporals.format(d.createdAt, 'dd MMM yyyy')}">Date</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Organisations -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <h5 class="fw-bold mb-4"><i class="bi bi-hourglass-split text-warning me-2"></i>Pending Approvals</h5>
+                <div th:if="${#lists.isEmpty(pendingOrgs)}" class="text-center py-4 text-muted">
+                    <i class="bi bi-check-circle fs-1 d-block mb-2 text-success"></i>
+                    All caught up! No pending organisations.
+                </div>
+                <div th:unless="${#lists.isEmpty(pendingOrgs)}">
+                    <div class="d-flex align-items-center justify-content-between p-3 bg-light rounded-3 mb-2" th:each="org : ${pendingOrgs}">
+                        <div>
+                            <div class="fw-bold" th:text="${org.name}">Org</div>
+                            <div class="text-muted small" th:text="${org.owner.email}">Email</div>
+                        </div>
+                        <div class="d-flex gap-1">
+                            <form th:action="@{'/admin/organisations/' + ${org.id} + '/approve'}" method="post">
+                                <button class="btn btn-success btn-sm rounded-pill px-3">Approve</button>
+                            </form>
+                            <form th:action="@{'/admin/organisations/' + ${org.id} + '/reject'}" method="post">
+                                <button class="btn btn-outline-danger btn-sm rounded-pill px-3">Reject</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <a th:href="@{/admin/organisations}" class="btn btn-link text-primary text-decoration-none mt-3 p-0">
+                    View all organisations <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+</main>
+</body>
+</html>
