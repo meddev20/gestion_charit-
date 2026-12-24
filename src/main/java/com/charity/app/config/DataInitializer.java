@@ -10,6 +10,7 @@ import com.charity.app.repository.CharityActionRepository;
 import com.charity.app.repository.OrganisationRepository;
 import com.charity.app.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -23,20 +24,33 @@ public class DataInitializer implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final CharityActionRepository charityActionRepository;
 
+    @Value("${app.admin.email}")
+    private String adminEmail;
+
+    @Value("${app.admin.password}")
+    private String adminPassword;
+
+    @Value("${app.seed-demo-data}")
+    private boolean seedDemoData;
+
     @Override
     public void run(String... args) throws Exception {
-        // Initialize Super Admin if not exists
-        if (userRepository.findByEmail("admin@charity.com").isEmpty()) {
+        // Initialize Super Admin if a password was provided and it does not exist yet
+        if (!adminPassword.isBlank() && userRepository.findByEmail(adminEmail).isEmpty()) {
             User admin = User.builder()
                     .firstName("Super")
                     .lastName("Admin")
-                    .email("admin@charity.com")
-                    .password(passwordEncoder.encode("admin123"))
+                    .email(adminEmail)
+                    .password(passwordEncoder.encode(adminPassword))
                     .role(Role.SUPER_ADMIN)
                     .provider(Provider.LOCAL)
                     .build();
             userRepository.save(admin);
-            System.out.println("Super Admin created: admin@charity.com / admin123");
+            System.out.println("Super Admin created: " + adminEmail);
+        }
+
+        if (!seedDemoData) {
+            return;
         }
 
         // Initialize a Test Organisation Owner and Actions if not exists
@@ -90,7 +104,7 @@ public class DataInitializer implements CommandLineRunner {
             charityActionRepository.save(action1);
             charityActionRepository.save(action2);
             
-            System.out.println("Org Manager, Organisation, and Sample Actions created: org@charity.com / org123");
+            System.out.println("Org Manager, Organisation, and Sample Actions created");
         } else if (charityActionRepository.count() == 0) {
             // Seed sample Actions if users exist but actions don't
             User orgOwner = userRepository.findByEmail("org@charity.com").get();

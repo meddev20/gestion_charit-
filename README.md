@@ -23,6 +23,20 @@ A modern, full-stack web application designed to connect passionate donors with 
 
 ---
 
+## ⚙️ DevOps
+
+[![CI/CD](https://github.com/meddev20/gestion_charit-/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/meddev20/gestion_charit-/actions/workflows/ci-cd.yml)
+
+GitHub Actions pipeline, Terraform and Ansible infrastructure on Azure, Kubernetes (K3s), Prometheus, Grafana and Loki.
+
+*   [Guide d'installation](docs/INSTALLATION.md)
+*   [Architecture](docs/ARCHITECTURE.md)
+*   [Rapport final](docs/RAPPORT.md)
+
+**Branches:** work on `develop` (deployed to dev), then open a pull request to `main` (deployed to recette, then to production after approval).
+
+---
+
 ## 💻 Getting Started
 
 ### Prerequisites
@@ -50,8 +64,8 @@ A modern, full-stack web application designed to connect passionate donors with 
 
 3.  **Build and Run:**
     ```bash
-    ./mvnw clean install
-    ./mvnw spring-boot:run
+    .\mvnw.cmd clean install
+    .\mvnw.cmd spring-boot:run
     ```
 
 4.  **Access the Application:**
@@ -61,7 +75,7 @@ A modern, full-stack web application designed to connect passionate donors with 
 
 ## 🎭 User Roles & Guide
 
-The platform operates using three distinct roles. Upon initialization, the system automatically creates sample accounts for testing purposes.
+The platform operates using three distinct roles. Upon initialization, the system creates sample accounts in the dev and recette environments only, never in production.
 
 ### 1. 🧑‍🤝‍🧑 Normal User (Donor)
 The backbone of the platform, the donor explores causes and makes contributions.
@@ -88,7 +102,7 @@ Registered charities and NGOs that launch and manage funding campaigns.
 ### 3. 👑 Super Admin
 The platform overseer responsible for governance and global statistics.
 
-*   **Test Account:** `admin@charity.com` / `admin123`
+*   **Local development account:** `admin@charity.com` / `admin123` (random password on the servers)
 *   **Capabilities:**
     *   Access the **Super Admin Dashboard** for a bird's-eye view of the entire platform's financial health (Total Platform Revenue, Active Users, Organization Count).
     *   Manage Users (View, Edit, Delete).

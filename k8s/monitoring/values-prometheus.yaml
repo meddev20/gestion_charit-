@@ -1,0 +1,39 @@
+# kube-prometheus-stack, sized for a small single-node cluster
+fullnameOverride: monitoring
+kubeEtcd: {enabled: false}
+kubeControllerManager: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeProxy: {enabled: false}
+prometheus:
+  prometheusSpec:
+    retention: 3d
+    scrapeInterval: 30s
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: {cpu: 100m, memory: 400Mi}
+      limits: {memory: 1Gi}
+alertmanager:
+  alertmanagerSpec:
+    # Contains the e-mail settings, created by Ansible, never in Git
+    configSecret: alertmanager-config
+    resources:
+      requests: {cpu: 10m, memory: 40Mi}
+      limits: {memory: 128Mi}
+grafana:
+  admin:
+    existingSecret: grafana-admin
+    userKey: username
+    passwordKey: password
+  defaultDashboardsTimezone: Africa/Casablanca
+  sidecar:
+    dashboards: {enabled: true, searchNamespace: monitoring}
+  additionalDataSources:
+    - name: Loki
+      uid: loki
+      type: loki
+      access: proxy
+      url: http://loki:3100
+  resources:
+    requests: {cpu: 50m, memory: 150Mi}
+    limits: {memory: 400Mi}

@@ -1,0 +1,112 @@
+# Accounts used by GitHub Actions: least privilege, one account per environment
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: deployer-dev
+  namespace: cicd
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: deployer-dev-token
+  namespace: cicd
+  annotations:
+    kubernetes.io/service-account.name: deployer-dev
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: deployer
+  namespace: dev
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: charity-deployer
+subjects:
+  - kind: ServiceAccount
+    name: deployer-dev
+    namespace: cicd
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: deployer-recette
+  namespace: cicd
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: deployer-recette-token
+  namespace: cicd
+  annotations:
+    kubernetes.io/service-account.name: deployer-recette
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: deployer
+  namespace: recette
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: charity-deployer
+subjects:
+  - kind: ServiceAccount
+    name: deployer-recette
+    namespace: cicd
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: deployer-prod
+  namespace: cicd
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: deployer-prod-token
+  namespace: cicd
+  annotations:
+    kubernetes.io/service-account.name: deployer-prod
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: deployer
+  namespace: prod
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: charity-deployer
+subjects:
+  - kind: ServiceAccount
+    name: deployer-prod
+    namespace: cicd
+---
+# No access to Secrets, nor to anything outside the bound namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: charity-deployer
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps", "services", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses", "networkpolicies"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]

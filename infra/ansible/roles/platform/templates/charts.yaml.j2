@@ -1,0 +1,38 @@
+# K3s installs these Helm charts itself
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: cert-manager
+  namespace: kube-system
+spec:
+  repo: https://charts.jetstack.io
+  chart: cert-manager
+  version: {{ cert_manager_version }}
+  targetNamespace: cert-manager
+  createNamespace: true
+  valuesContent: |
+    crds: {enabled: true}
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: monitoring
+  namespace: kube-system
+spec:
+  repo: https://prometheus-community.github.io/helm-charts
+  chart: kube-prometheus-stack
+  version: {{ prometheus_stack_version }}
+  targetNamespace: monitoring
+  valuesContent: |
+    {{ lookup('file', '/work/k8s/monitoring/values-prometheus.yaml') | indent(4) }}
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |
+    additionalArguments:
+      - "--entryPoints.web.http.redirections.entryPoint.to=:443"
+      - "--entryPoints.web.http.redirections.entryPoint.scheme=https"

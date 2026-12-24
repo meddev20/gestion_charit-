@@ -1,0 +1,50 @@
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment: {required: true, type: string}
+      tag: {required: true, type: string}
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency: deploy-${{ inputs.environment }}
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      TAG: ${{ inputs.tag }}
+      BASE_DOMAIN: ${{ vars.BASE_DOMAIN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cluster access, limited to this environment
+        env:
+          KUBECONFIG_B64: ${{ secrets.KUBECONFIG_B64 }}
+        run: |
+          install -m 700 -d ~/.kube
+          echo "$KUBECONFIG_B64" | base64 -d > ~/.kube/config
+          chmod 600 ~/.kube/config
+      - name: Apply the manifests
+        run: |
+          sed -i "s/newTag: .*/newTag: \"$TAG\"/" k8s/base/kustomization.yaml
+          kubectl kustomize "k8s/overlays/$ENVIRONMENT" | sed "s/BASE_DOMAIN/$BASE_DOMAIN/g" | kubectl apply -f -
+      - name: Wait, and roll back automatically on failure
+        run: |
+          if ! kubectl -n "$ENVIRONMENT" rollout status deployment/charity-app --timeout=300s; then
+            kubectl -n "$ENVIRONMENT" get pods
+            kubectl -n "$ENVIRONMENT" rollout undo deployment/charity-app || true
+            echo "::error::Deployment failed, previous version restored"
+            exit 1
+          fi
+      - name: Smoke test
+        run: |
+          host=$([ "$ENVIRONMENT" = prod ] && echo app || echo "$ENVIRONMENT")
+          url="https://$host.$BASE_DOMAIN/login"
+          curl -fsSk --retry 12 --retry-delay 5 --retry-all-errors -o /dev/null -w "%{http_code} in %{time_total}s\n" "$url"
+          echo "[$ENVIRONMENT]($url) : version \`$TAG\`" >> "$GITHUB_STEP_SUMMARY"

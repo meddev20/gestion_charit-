@@ -1,0 +1,56 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: charity-app
+  namespace: monitoring
+spec:
+  namespaceSelector: {matchNames: [dev, recette, prod]}
+  selector: {matchLabels: {app: charity-app}}
+  endpoints:
+    - port: metrics
+      path: /actuator/prometheus
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: charity-app
+  namespace: monitoring
+spec:
+  groups:
+    - name: charity-app
+      rules:
+        - alert: ApplicationIndisponible
+          expr: kube_deployment_status_replicas_available{deployment="charity-app"} == 0
+          for: 1m
+          labels: {severity: critical, project: charity}
+          annotations:
+            summary: "Application indisponible en {{ $labels.namespace }}"
+            description: "Aucune instance disponible depuis plus d'une minute."
+        - alert: TauxErreursEleve
+          expr: |
+            sum by (namespace) (rate(http_server_requests_seconds_count{job="charity-app",status=~"5.."}[2m]))
+              / sum by (namespace) (rate(http_server_requests_seconds_count{job="charity-app"}[2m])) > 0.05
+          for: 1m
+          labels: {severity: critical, project: charity}
+          annotations:
+            summary: "Plus de 5 % d'erreurs serveur en {{ $labels.namespace }}"
+            description: "Taux actuel : {{ $value | humanizePercentage }}."
+        - alert: TempsDeReponseEleve
+          expr: |
+            histogram_quantile(0.95, sum by (namespace, le) (
+              rate(http_server_requests_seconds_bucket{job="charity-app",uri!~"/actuator.*"}[2m]))) > 0.3
+          for: 2m
+          labels: {severity: warning, project: charity}
+          annotations:
+            summary: "Temps de réponse supérieur à 300 ms en {{ $labels.namespace }}"
+            description: "95e centile : {{ $value | humanizeDuration }}."
+        - alert: MemoireElevee
+          expr: |
+            max by (namespace, pod) (container_memory_working_set_bytes{namespace=~"dev|recette|prod",container="app"})
+              / max by (namespace, pod) (kube_pod_container_resource_limits{resource="memory",container="app"}) > 0.9
+          for: 3m
+          labels: {severity: warning, project: charity}
+          annotations:
+            summary: "Mémoire à plus de 90 % sur {{ $labels.pod }}"
+            description: "Environnement {{ $labels.namespace }}."
