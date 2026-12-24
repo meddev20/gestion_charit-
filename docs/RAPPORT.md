@@ -32,6 +32,7 @@ L'architecture et les choix sont décrits dans [ARCHITECTURE.md](ARCHITECTURE.md
 - **Comptes de démonstration créés partout :** ils sont maintenant absents de la production.
 - **Sessions en mémoire :** elles empêchaient d'utiliser plusieurs instances. Elles sont stockées dans MongoDB ; une connexion survit au redémarrage de l'application.
 - **Version de Spring Boot ancienne :** passage de 3.2.5 à 3.5.16.
+- **Pipeline bloqué par Trivy :** le scan de l'image a trouvé 9 failles critiques. Six, dans Tomcat, sont corrigées par la version 10.1.63. Trois, dans Spring MVC, ne sont corrigées que dans Spring 7 ; elles touchent des fonctions que l'application n'utilise pas et font l'objet d'une exception datée.
 
 ## 4. Résultats
 
@@ -48,7 +49,7 @@ L'architecture et les choix sont décrits dans [ARCHITECTURE.md](ARCHITECTURE.md
 
 ## 5. Améliorations possibles
 
-Augmenter la couverture (les contrôleurs ne sont pas testés), sauvegarder MongoDB, ajouter un second serveur, chiffrer le trafic interne.
+Migrer vers Spring Boot 4, augmenter la couverture (les contrôleurs ne sont pas testés), sauvegarder MongoDB, ajouter un second serveur, chiffrer le trafic interne.
 
 ## 6. Utilisation d'un assistant IA
 

@@ -56,6 +56,7 @@ Chaque environnement a son namespace, sa base, ses secrets et son compte de dép
 
 ## Limites connues
 
+- Trois failles critiques de Spring MVC sont acceptées jusqu'au 31/01/2027 dans `.trivyignore`. Elles concernent XSLT et les Server-Sent Events, que l'application n'utilise pas. La correction demande de migrer vers Spring Boot 4.
 - Un seul serveur : une panne de la VM arrête tous les environnements.
 - MongoDB a une seule instance et n'est pas sauvegardé automatiquement.
 - Le trafic entre l'application et MongoDB, interne au cluster, n'est pas chiffré.

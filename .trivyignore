@@ -1,0 +1,8 @@
+# Accepted until the migration to Spring Boot 4 (only Spring 7.0.9 fixes them).
+# The application does not use the affected features. Trivy blocks again after the date.
+# XSLT views
+CVE-2026-47884 exp:2027-01-31
+# Server-Sent Events with view fragments
+CVE-2026-47890 exp:2027-01-31
+# Server-Sent Events in the functional web framework
+CVE-2026-59313 exp:2027-01-31
