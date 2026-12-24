@@ -1,0 +1,19 @@
+- name: Install the base packages
+  ansible.builtin.apt:
+    name: [curl, ca-certificates, unattended-upgrades]
+    update_cache: true
+    cache_valid_time: 3600
+    lock_timeout: 300
+
+- name: Format the data disk (only if it is empty)
+  community.general.filesystem:
+    fstype: ext4
+    dev: /dev/disk/azure/scsi1/lun10
+
+- name: Mount the data disk for the Kubernetes volumes
+  ansible.posix.mount:
+    src: /dev/disk/azure/scsi1/lun10
+    path: /var/lib/rancher/k3s/storage
+    fstype: ext4
+    opts: defaults,nofail
+    state: mounted

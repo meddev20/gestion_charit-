@@ -1,0 +1,24 @@
+- name: Configure the Kubernetes server
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    k3s_version: v1.37.4+k3s1
+    cert_manager_version: v1.22.0
+    prometheus_stack_version: 96.9.5
+    # Set to selfsigned if Let's Encrypt refuses the certificate (shared sslip.io quota)
+    tls_issuer: letsencrypt
+    environments: [dev, recette, prod]
+    # Local values (for example a real mailbox for the alerts) go in infra/.out/local.yml, ignored by Git.
+    # Without them, Mailpit receives the alerts inside the cluster.
+    alert_smtp_host: ""
+    alert_smtp_user: ""
+    alert_smtp_password: ""
+    alert_email_to: equipe@charity.local
+  pre_tasks:
+    - name: Wait for the server
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+    - name: Gather facts
+      ansible.builtin.setup:
+  roles: [common, k3s, platform]

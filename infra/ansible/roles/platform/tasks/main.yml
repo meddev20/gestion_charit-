@@ -1,0 +1,118 @@
+- name: Create the work folder
+  ansible.builtin.file:
+    path: /opt/charity
+    state: directory
+    mode: "0700"
+
+- name: Copy the manifests of the repository
+  ansible.builtin.copy:
+    src: "/work/k8s/{{ item }}"
+    dest: "/opt/charity/{{ item | basename }}"
+    mode: "0600"
+  loop:
+    - cluster/namespaces.yaml
+    - cluster/rbac.yaml
+    - monitoring/loki.yaml
+    - monitoring/alerts.yaml
+    - monitoring/dashboard.yaml
+
+- name: Create the namespaces and the deployment accounts
+  ansible.builtin.command: "k3s kubectl apply -f /opt/charity/{{ item }}"
+  register: applied
+  changed_when: "'created' in applied.stdout or 'configured' in applied.stdout"
+  loop: [namespaces.yaml, rbac.yaml]
+
+- name: Create the monitoring namespace
+  ansible.builtin.shell: k3s kubectl get ns monitoring || k3s kubectl create ns monitoring
+  register: ns
+  changed_when: "'created' in ns.stdout"
+
+# Random passwords, generated once on the server: never in Git nor in the Terraform state
+- name: Create the application secrets
+  ansible.builtin.shell: |
+    set -eu
+    k3s kubectl -n {{ item }} get secret charity-secrets >/dev/null 2>&1 && exit 0
+    p=$(openssl rand -hex 20)
+    k3s kubectl -n {{ item }} create secret generic charity-secrets \
+      --from-literal=MONGO_USER=charity --from-literal=MONGO_PASSWORD="$p" \
+      --from-literal=MONGO_URI="mongodb://charity:$p@mongodb:27017/charity?authSource=admin" \
+      --from-literal=ADMIN_PASSWORD="$(openssl rand -hex 12)"
+  loop: "{{ environments }}"
+  register: app_secret
+  changed_when: "'created' in app_secret.stdout"
+  no_log: true
+
+- name: Create the Grafana password
+  ansible.builtin.shell: |
+    k3s kubectl -n monitoring get secret grafana-admin >/dev/null 2>&1 && exit 0
+    k3s kubectl -n monitoring create secret generic grafana-admin \
+      --from-literal=username=admin --from-literal=password="$(openssl rand -hex 12)"
+  register: grafana_secret
+  changed_when: "'created' in grafana_secret.stdout"
+  no_log: true
+
+- name: Write the generated configuration
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/opt/charity/{{ item }}"
+    mode: "0600"
+  loop: [charts.yaml, alertmanager.yaml, issuer.yaml, monitoring-extra.yaml]
+  no_log: true
+
+- name: Install cert-manager and Prometheus, and force HTTPS
+  ansible.builtin.command: k3s kubectl apply -f /opt/charity/charts.yaml -f /opt/charity/alertmanager.yaml
+  register: charts
+  changed_when: "'created' in charts.stdout or 'configured' in charts.stdout"
+
+- name: Wait for the resource types of the charts
+  ansible.builtin.command: "k3s kubectl wait --for=condition=Established crd/{{ item }} --timeout=10s"
+  loop: [clusterissuers.cert-manager.io, prometheusrules.monitoring.coreos.com, servicemonitors.monitoring.coreos.com]
+  register: crd
+  until: crd.rc == 0
+  retries: 40
+  delay: 10
+  changed_when: false
+
+- name: Wait for the operators
+  ansible.builtin.command: "k3s kubectl -n {{ item.ns }} rollout status deployment/{{ item.name }} --timeout=20s"
+  loop:
+    - {ns: cert-manager, name: cert-manager-webhook}
+    - {ns: monitoring, name: monitoring-operator}
+    - {ns: monitoring, name: monitoring-grafana}
+  register: rollout
+  until: rollout.rc == 0
+  retries: 20
+  delay: 10
+  changed_when: false
+
+- name: Install the certificates issuer, logs, alerts and dashboard
+  ansible.builtin.command: "k3s kubectl apply -f /opt/charity/{{ item }}"
+  register: extra
+  until: extra.rc == 0
+  retries: 6
+  delay: 10
+  changed_when: "'created' in extra.stdout or 'configured' in extra.stdout"
+  loop: [issuer.yaml, loki.yaml, monitoring-extra.yaml, dashboard.yaml, alerts.yaml]
+
+- name: Read the deployment tokens
+  ansible.builtin.command: >-
+    k3s kubectl -n cicd get secret deployer-{{ item }}-token -o json
+  loop: "{{ environments }}"
+  register: tokens
+  changed_when: false
+  no_log: true
+
+- name: Save one limited kubeconfig per environment for GitHub
+  become: false
+  delegate_to: localhost
+  ansible.builtin.copy:
+    dest: "{{ out_dir }}/KUBECONFIG_B64-{{ item.item }}.txt"
+    content: "{{ lookup('template', 'kubeconfig.j2') | b64encode }}"
+    mode: "0600"
+  vars:
+    environment_name: "{{ item.item }}"
+    secret: "{{ item.stdout | from_json }}"
+  loop: "{{ tokens.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  no_log: true
