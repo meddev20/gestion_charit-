@@ -1,0 +1,39 @@
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to roll back
+        type: choice
+        options: [recette, prod, dev]
+      revision:
+        description: Revision number (0 = previous version)
+        default: "0"
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency: deploy-${{ inputs.environment }}
+    timeout-minutes: 5
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      REVISION: ${{ inputs.revision }}
+    steps:
+      - name: Restore the previous version
+        env:
+          KUBECONFIG_B64: ${{ secrets.KUBECONFIG_B64 }}
+        run: |
+          install -m 700 -d ~/.kube
+          echo "$KUBECONFIG_B64" | base64 -d > ~/.kube/config
+          chmod 600 ~/.kube/config
+          start=$(date +%s)
+          kubectl -n "$ENVIRONMENT" rollout history deployment/charity-app
+          kubectl -n "$ENVIRONMENT" rollout undo deployment/charity-app --to-revision="$REVISION"
+          kubectl -n "$ENVIRONMENT" rollout status deployment/charity-app --timeout=240s
+          image=$(kubectl -n "$ENVIRONMENT" get deployment charity-app -o jsonpath='{.spec.template.spec.containers[0].image}')
+          echo "Retour arrière de $ENVIRONMENT vers \`$image\` en $(( $(date +%s) - start )) s" >> "$GITHUB_STEP_SUMMARY"

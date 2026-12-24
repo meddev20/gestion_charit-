@@ -1,0 +1,3 @@
+# Old Stripe TEST key from the initial commit, removed from the code in 8fdaf18.
+# It stays in the history and must be revoked in the Stripe dashboard.
+4a24d74c80525d2e95113f697bb2bd88f77815b4:src/main/resources/application.properties:stripe-access-token:22
