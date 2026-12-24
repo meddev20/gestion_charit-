@@ -12,7 +12,7 @@ Docker Desktop, Git et un abonnement Azure actif. Terraform, Ansible et Azure CL
 ```
 
 `login` affiche un code à saisir sur le site de Microsoft. `up` crée l'état distant verrouillé, le réseau, la VM et le disque, puis installe K3s et le monitoring.
-Si la région est refusée : `.\infra\infra.ps1 up -Location spaincentral`.
+La région par défaut est `swedencentral`, une des cinq autorisées par l'abonnement étudiant EMSI. Pour en changer : `.\infra\infra.ps1 up -Location polandcentral`.
 
 Destruction complète : `.\infra\infra.ps1 down`. Recréation : `.\infra\infra.ps1 up`. L'adresse IP change : il faut alors refaire l'étape 2.
 

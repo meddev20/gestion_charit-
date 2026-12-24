@@ -13,7 +13,7 @@ if [ "$cmd" = login ]; then exec az login --use-device-code; fi
 ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv 2>/dev/null) || { echo "Connect first: .\\infra\\infra.ps1 login"; exit 1; }
 export ARM_SUBSCRIPTION_ID
 [ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N "" -f "$KEY" -C charity
-: "${LOCATION:=$(cat "$OUT/location" 2>/dev/null || echo francecentral)}"
+: "${LOCATION:=$(cat "$OUT/location" 2>/dev/null || echo swedencentral)}"
 echo "$LOCATION" > "$OUT/location"
 export TF_VAR_location=$LOCATION
 [ -n "${VM_SIZE:-}" ] && export TF_VAR_vm_size=$VM_SIZE
