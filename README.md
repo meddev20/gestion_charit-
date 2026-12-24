@@ -34,8 +34,8 @@ A modern, full-stack web application designed to connect passionate donors with 
 
 1.  **Clone the repository:**
     ```bash
-    git clone https://github.com/your-username/charity-platform.git
-    cd charity-platform
+    git clone https://github.com/meddev20/gestion_charit-.git
+    cd gestion_charit-
     ```
 
 2.  **Configure Application:**
