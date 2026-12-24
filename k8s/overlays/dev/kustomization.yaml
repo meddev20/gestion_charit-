@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dev
+resources:
+  - ../../base
+patches:
+  - target: {kind: ConfigMap, name: charity-config}
+    patch: |-
+      - op: replace
+        path: /data/SEED_DEMO_DATA
+        value: "true"
+  - target: {kind: HorizontalPodAutoscaler, name: charity-app}
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 1
+      - op: replace
+        path: /spec/maxReplicas
+        value: 1
+  - target: {kind: Ingress, name: charity-app}
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: dev.BASE_DOMAIN
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: dev.BASE_DOMAIN

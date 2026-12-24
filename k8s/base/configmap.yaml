@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: charity-config
+data:
+  SPRING_PROFILES_ACTIVE: prod
+  SEED_DEMO_DATA: "false"
+  ADMIN_EMAIL: admin@charity.com

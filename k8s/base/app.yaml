@@ -1,0 +1,103 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: charity-uploads
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: charity-app
+  labels:
+    app: charity-app
+spec:
+  selector:
+    app: charity-app
+  ports:
+    - {name: http, port: 80, targetPort: http}
+    - {name: metrics, port: 8081, targetPort: metrics}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: charity-app
+  labels:
+    app: charity-app
+spec:
+  # The number of replicas is managed by the HPA
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: charity-app
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: charity-app
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 40
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: charity-app
+          envFrom:
+            - configMapRef:
+                name: charity-config
+          env:
+            - name: SPRING_DATA_MONGODB_URI
+              valueFrom:
+                secretKeyRef: {name: charity-secrets, key: MONGO_URI}
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: charity-secrets, key: ADMIN_PASSWORD}
+            - name: STRIPE_API_KEY
+              valueFrom:
+                secretKeyRef: {name: charity-secrets, key: STRIPE_API_KEY, optional: true}
+            - name: STRIPE_PUBLIC_KEY
+              valueFrom:
+                secretKeyRef: {name: charity-secrets, key: STRIPE_PUBLIC_KEY, optional: true}
+          ports:
+            - {name: http, containerPort: 8080}
+            - {name: metrics, containerPort: 8081}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: metrics}
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: metrics}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: metrics}
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 100m, memory: 384Mi}
+            limits: {memory: 640Mi}
+          volumeMounts:
+            - {name: uploads, mountPath: /app/uploads}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: charity-uploads
+        - name: tmp
+          emptyDir: {}

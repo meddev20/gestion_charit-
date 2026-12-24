@@ -1,0 +1,23 @@
+# BASE_DOMAIN is replaced by the deployment pipeline (for example 20.1.2.3.sslip.io)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: charity-app
+  annotations:
+    cert-manager.io/cluster-issuer: charity-issuer
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: ["ENV.BASE_DOMAIN"]
+      secretName: charity-tls
+  rules:
+    - host: ENV.BASE_DOMAIN
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: charity-app
+                port:
+                  name: http
