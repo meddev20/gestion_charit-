@@ -41,6 +41,13 @@ A modern, full-stack web application designed to connect passionate donors with 
 2.  **Configure Application:**
     Ensure MongoDB is running. The application is configured to connect to `mongodb://localhost:27017/charity_db` by default.
 
+    To enable donations, set your Stripe test keys as environment variables before starting the app (never commit them):
+    ```bash
+    export STRIPE_API_KEY=your_secret_test_key
+    export STRIPE_PUBLIC_KEY=your_publishable_test_key
+    ```
+    On Windows PowerShell, use `$env:STRIPE_API_KEY="your_secret_test_key"` instead.
+
 3.  **Build and Run:**
     ```bash
     ./mvnw clean install
