@@ -12,6 +12,28 @@ Chaque étape indique la commande, son rôle, le résultat attendu et une phrase
 
 > Les pannes se simulent en **dev** ou en **recette**, jamais en production.
 
+## Où taper les commandes ?
+
+**Toutes les commandes se tapent sur mon ordinateur, dans PowerShell**, dans le dossier `Desktop\gestion_charite`. Il n'y a rien à taper sur le site d'Azure.
+
+```mermaid
+flowchart LR
+  pc["Mon ordinateur : PowerShell, k.ps1"] -->|API Kubernetes, port 6443, TLS| k["Serveur Azure : cluster K3s"]
+  nav["Mon navigateur"] -->|HTTPS| k
+  gh["GitHub Actions"] -->|API Kubernetes, port 6443, TLS| k
+```
+
+| Je veux... | Où | Ce qui se passe |
+|---|---|---|
+| Lancer une commande `.\infra\k.ps1 ...` | PowerShell, sur mon ordinateur | La commande s'exécute sur le cluster, dans Azure |
+| Envoyer du trafic avec `curl.exe` | PowerShell, sur mon ordinateur | Les requêtes arrivent au site hébergé dans Azure |
+| Lire les alertes | http://localhost:8025, sur mon ordinateur | `mails.ps1` relie cette page à la boîte du cluster |
+| Voir les graphiques | Grafana, dans le navigateur | Grafana tourne dans Azure |
+| Voir le pipeline, approuver, faire un rollback | GitHub, dans le navigateur | GitHub envoie les ordres au cluster |
+| Montrer le serveur créé par Terraform | https://portal.azure.com > Groupes de ressources > `rg-charity` | Consultation seulement, ne rien modifier |
+
+- **À dire :** « Je tape les commandes sur mon PC, mais l'application tourne dans Azure. `kubectl` envoie mes ordres à l'API du cluster. »
+
 ## Avant de commencer (10 minutes avant)
 
 Démarrer Docker Desktop, puis ouvrir PowerShell :
@@ -44,13 +66,16 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 ## 1. Présenter l'infrastructure (2 min)
 
+Dans PowerShell, sur mon ordinateur :
+
 ```powershell
 .\infra\k.ps1 get pods -A
 ```
 
 - **Rôle :** liste tous les conteneurs du cluster.
 - **Attendu :** les namespaces `dev`, `recette`, `prod` et `monitoring`. Deux instances `charity-app` en `prod`.
-- **À montrer :** `infra/terraform/main.tf` (réseau, VM, disque) et `infra/ansible/site.yml` (configuration).
+- **À montrer dans le portail Azure :** le groupe de ressources `rg-charity` (serveur, disques, adresse IP, réseau).
+- **À montrer dans le code :** `infra/terraform/main.tf` (réseau, VM, disque) et `infra/ansible/site.yml` (configuration).
 - **À dire :** « Terraform crée les ressources Azure, puis Ansible installe Kubernetes et le monitoring. Une seule commande fait tout, en environ 7 minutes. »
 
 ## 2. Montrer le pipeline CI/CD (3 min)
@@ -86,7 +111,7 @@ git push origin develop
 
 ## 4. Alerte 1 : application arrêtée (3 min)
 
-Provoquer la panne en recette :
+Provoquer la panne en recette, depuis PowerShell sur mon ordinateur :
 
 ```powershell
 .\infra\k.ps1 -n recette scale deployment/charity-app --replicas=0
@@ -113,6 +138,7 @@ Réparer :
 
 - **Rôle :** demande 150 fois une action caritative qui n'existe pas. L'application répond par une erreur 500.
 - **Attendu :** une suite de `500`. Dans Grafana (environnement `dev`), le taux d'erreurs monte. L'e-mail `TauxErreursEleve` arrive en 2 minutes environ. Ctrl+C arrête la commande.
+- **Où :** PowerShell, sur mon ordinateur. Le PC joue le rôle des utilisateurs.
 - **À dire :** « L'alerte part quand plus de 5 % des requêtes échouent pendant une minute. »
 
 ## 6. Mise à l'échelle automatique (3 min)
@@ -134,7 +160,7 @@ Pendant ce temps, dans une autre fenêtre :
 
 ## 7. Alerte 3 et rollback : une mauvaise version (6 min)
 
-Simuler une version trop lente en dev :
+Simuler une version trop lente en dev, depuis PowerShell sur mon ordinateur :
 
 ```powershell
 .\infra\k.ps1 -n dev set resources deployment/charity-app -c app "--limits=cpu=200m,memory=640Mi"
