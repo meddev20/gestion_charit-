@@ -32,6 +32,7 @@ GitHub Actions pipeline, Terraform and Ansible infrastructure on Azure, Kubernet
 *   [Guide d'installation](docs/INSTALLATION.md)
 *   [Architecture](docs/ARCHITECTURE.md)
 *   [Rapport final](docs/RAPPORT.md)
+*   [Guide de démonstration](docs/DEMONSTRATION.md)
 
 **Branches:** work on `develop` (deployed to dev), then open a pull request to `main` (deployed to recette, then to production after approval).
 

@@ -9,7 +9,7 @@ L'application existait déjà, mais elle était compilée et déployée à la ma
 
 ## 2. Réalisation
 
-L'architecture et les choix sont décrits dans [ARCHITECTURE.md](ARCHITECTURE.md), l'installation dans [INSTALLATION.md](INSTALLATION.md).
+L'architecture et les choix sont décrits dans [ARCHITECTURE.md](ARCHITECTURE.md), l'installation dans [INSTALLATION.md](INSTALLATION.md), et la démonstration pas à pas dans [DEMONSTRATION.md](DEMONSTRATION.md).
 
 | Exigence | Réponse | Emplacement |
 |---|---|---|
@@ -40,12 +40,27 @@ L'architecture et les choix sont décrits dans [ARCHITECTURE.md](ARCHITECTURE.md
 |---|---|---|
 | Tests unitaires | tous réussis | 18 sur 18 |
 | Couverture des lignes | - | 17 % |
-| Recréation de l'environnement | une commande | _à compléter_ |
-| Rollback | < 5 min | _à compléter_ |
-| Temps de réponse p95 | < 300 ms | _à compléter_ |
-| Disponibilité | 99,5 % | _à compléter_ |
-| Détection d'une panne | < 5 min | _à compléter_ |
-| Alertes testées | 3 | _à compléter_ |
+| Création de l'environnement | une commande | 6,8 minutes, 10 ressources Azure |
+| Relance de Terraform sans modification | aucun changement | 0 ajout, 0 modification, 0 suppression |
+| Destruction puis recréation | une commande | non testée |
+| Rollback (dev) | < 5 min | 17 s |
+| Temps de réponse p95 (prod, 300 requêtes) | < 300 ms | 64 ms |
+| Disponibilité (prod) | 99,5 % | 100 % sur 15 minutes seulement |
+| Détection d'une panne (recette) | < 5 min | 99 s |
+| Mise à l'échelle (recette) | automatique | 2e instance prête en 55 s |
+| Alertes testées | 3 | 3 |
+
+### Tests des alertes (24 et 25 décembre 2026)
+
+| Alerte | Panne provoquée | E-mail reçu après |
+|---|---|---|
+| `ApplicationIndisponible` | Recette arrêtée (zéro instance) | 99 s |
+| `TauxErreursEleve` | Erreurs 500 répétées en dev | 99 s |
+| `TempsDeReponseEleve` | Version bridée à 20 % d'un processeur en dev, p95 à 3,3 s | 197 s |
+
+Les e-mails arrivent dans une boîte de test (Mailpit) à l'intérieur du cluster. La quatrième alerte, `MemoireElevee`, n'a pas été testée. La disponibilité de production doit être suivie plus longtemps pour être significative. Les pannes volontaires expliquent les valeurs plus basses en recette.
+
+La procédure complète, à refaire à la main, est dans le [guide de démonstration](DEMONSTRATION.md).
 
 ## 5. Améliorations possibles
 
