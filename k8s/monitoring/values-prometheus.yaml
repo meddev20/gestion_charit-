@@ -36,4 +36,4 @@ grafana:
       url: http://loki:3100
   resources:
     requests: {cpu: 50m, memory: 150Mi}
-    limits: {memory: 400Mi}
+    limits: {memory: 700Mi}
