@@ -21,6 +21,7 @@ A modern, full-stack web application designed to connect passionate donors with 
 *   **Frontend:** Thymeleaf, HTML5, CSS3, Bootstrap 5, Vanilla JavaScript
 *   **Build Tool:** Maven
 
+
 ---
 
 ## ⚙️ DevOps
