@@ -22,9 +22,9 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\infra\k.ps1 get nodes
 ```
 
-- **Rôle :** `cd` entre dans le projet. La deuxième ligne autorise nos scripts dans cette fenêtre seulement. `k.ps1` envoie une commande `kubectl` au serveur par SSH.
+- **Rôle :** `cd` entre dans le projet. La deuxième ligne autorise nos scripts dans cette fenêtre seulement. `k.ps1` envoie une commande `kubectl` au cluster Azure par son API, chiffrée en TLS.
 - **Attendu :** `vm-charity   Ready`.
-- **Si « Connection timed out » :** SSH n'accepte que l'adresse IP utilisée lors de l'installation. Sur un autre réseau (celui de l'école, par exemple), lancer d'abord `.\infra\infra.ps1 up`, qui autorise la nouvelle adresse sans recréer le serveur.
+- **Réseau :** ces commandes fonctionnent depuis n'importe quel réseau, sans lien avec l'adresse IP de la maison. Si le réseau de l'école bloque le port 6443, utiliser le partage de connexion du téléphone.
 
 Copier le mot de passe Grafana (rien ne s'affiche, c'est normal), puis se connecter avec `admin` et Ctrl+V :
 
@@ -40,7 +40,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\infra\mails.ps1
 ```
 
-- **Rôle :** la boîte Mailpit n'est pas exposée sur Internet. Le script crée un tunnel SSH chiffré vers elle.
+- **Rôle :** la boîte Mailpit n'est pas exposée sur Internet. Le script crée un tunnel chiffré vers elle, à travers l'API Kubernetes.
 
 ## 1. Présenter l'infrastructure (2 min)
 

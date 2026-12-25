@@ -45,6 +45,9 @@ configure() {
   ssh-keygen -R "$ip" >/dev/null 2>&1 || true
   ansible-playbook -i "$ip," -u azureuser --private-key "$KEY" \
     -e "base_domain=$domain public_ip=$ip out_dir=$OUT" "${extra[@]}" /work/infra/ansible/site.yml
+  # Administrator access through the Kubernetes API: works from any network, unlike SSH
+  mkdir -p /root/.kube
+  (umask 077; ssh -i "$KEY" "azureuser@$ip" 'sudo cat /etc/rancher/k3s/k3s.yaml' | sed "s/127.0.0.1/$ip/" > /root/.kube/config)
   echo "$domain" > "$OUT/BASE_DOMAIN.txt"
   echo; echo "Ready. BASE_DOMAIN = $domain"
 }

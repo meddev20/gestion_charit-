@@ -52,7 +52,7 @@ Chaque environnement a son namespace, sa base, ses secrets et son compte de dép
 - **Build :** Trivy sur les dépendances, l'image et les fichiers d'infrastructure. Une faille critique corrigeable bloque le pipeline.
 - **Déploiement :** mots de passe aléatoires générés sur le serveur, stockés dans des secrets Kubernetes chiffrés au repos.
 - **Exécution :** conteneurs non root en lecture seule, RBAC par environnement, politiques réseau « tout refuser par défaut », TLS.
-- **Réseau :** SSH limité à l'adresse de l'administrateur. L'API Kubernetes (6443) reste publique, car les adresses de GitHub Actions changent ; chaque compte est limité à son namespace et ne peut pas lire les secrets par l'API. Il peut toutefois modifier les déploiements de son environnement.
+- **Réseau :** SSH limité à l'adresse de l'administrateur et utilisé seulement pour l'installation ; l'administration courante passe par l'API Kubernetes. L'API Kubernetes (6443) reste publique, car les adresses de GitHub Actions changent ; chaque compte est limité à son namespace et ne peut pas lire les secrets par l'API. Il peut toutefois modifier les déploiements de son environnement.
 
 ## Limites connues
 
